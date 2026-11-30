@@ -103,7 +103,7 @@
 | 110 | v046-b46 | 把 R2 的取证结果交给 reviewer，它输出里的证据一块改成可选（需求审查第 2a 批，带情形） | v046-b43 | passed |
 | 111 | v046-b47 | reviewer 的提示词：拿到取证结果时不再要求重跑验收命令（带情形） | v046-b46 | passed |
 | 112 | v046-b48 | reviewer 的结论多一栏 test_gaps：通过但有测试缺口时队列停下（需求审查第 2b 批，带情形） | v046-b46 | passed |
-| 113 | v046-b49 | reviewer 能在自己的工作目录里写临时实验，结束后 R2 查主工作区（需求审查第 3 批，带情形） | v046-b48 | pending |
+| 113 | v046-b49 | reviewer 能在自己的工作目录里写临时实验，结束后 R2 查主工作区（需求审查第 3 批，带情形） | v046-b48 | blocked |
 | 114 | v046-b50 | why 显示 reviewer 的 test_gaps（带情形） | v046-b48 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。

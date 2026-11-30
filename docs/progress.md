@@ -2650,4 +2650,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b49 · r-20261130051154 · BLOCK
+
+- 时间：2026-11-30T05:37:50.637Z
+- 裁定：规则 10，三个条目都做到了，范围和额外禁止都没越界（证据见核对表）；但 SPEC 11.2 仍要求真实 runner 给 reviewer 传 disallowedTools 含 Write、Edit（claude.ts:430、:498，runner-claude.test.ts:855 断言它，本批次不许改），与 16.32 相矛盾。R1 给 reviewer 加 Write 后，提示词会说能写、SDK 实际不给写、审计可能报 missing。需要所有者修订 11.2 并另签一批收窄 REVIEWER_DISALLOWED_TOOLS。
+- 提交：`82835ff`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1660 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 48 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b49` → exit 0，9 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/46359483206
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
