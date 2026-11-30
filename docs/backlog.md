@@ -43,9 +43,10 @@
 > 要测试 agent 往沙箱配置里加一个键时，模板里不能有同名的真键（实现之后会重复）；写进规格的自查办法，先确认用到的命令出错时会报错。
 > 条目里要 worker 一定做到的事写成「必须」，并在验收里放一条能判定的命令，不写「能……就……」。
 > 情形要用到现有类型上还没有的字段时，在「接口」里写明；「接口」里点出可以照着搭的现有测试文件。
+> R1 签发自查（v046-b49 后，SPEC 14.46）：改某个角色工具的批次，签之前查到运行器那一层（`src/runner/claude.ts` 的 SDK 选项与 SPEC 11.2），只查角色模块与配置会漏掉运行器另外拿掉的工具。
 
 更新时间：2026-11-17
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；队列从 v046-b49 起，固定版本 `61d5ee2`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46）；队列从 v046-b50 起，固定版本 `7438561`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -105,6 +106,8 @@
 | 112 | v046-b48 | reviewer 的结论多一栏 test_gaps：通过但有测试缺口时队列停下（需求审查第 2b 批，带情形） | v046-b46 | passed |
 | 113 | v046-b49 | reviewer 能在自己的工作目录里写临时实验，结束后 R2 查主工作区（需求审查第 3 批，带情形） | v046-b48 | blocked |
 | 114 | v046-b50 | why 显示 reviewer 的 test_gaps（带情形） | v046-b48 | pending |
+| 115 | v046-b51 | 真实运行器对 reviewer 只拿掉 MultiEdit、NotebookEdit；补 v046-b49 的测试缺口（带情形） | v046-b48 | pending |
+| 116 | v046-b52 | 模板配置的模型改成 claude-opus-5-5 | v046-b48 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -2432,3 +2435,79 @@ v046-b48 之后 reviewer 的结论可以带 `test_gaps`，可 `why`、`report` �
 - 为了让测试过而删除或跳过任何测试；改写任何已有断言
 - 为了让验收命令通过而改注释或字面（铁律 26）
 - 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b51 真实运行器对 reviewer 只拿掉 MultiEdit、NotebookEdit；补 v046-b49 的测试缺口（带情形）
+
+优先级：115　依赖：v046-b48
+
+v046-b49 让 `runReviewer` 放行了 `Write`、`Edit`，但真实运行器（`src/runner/claude.ts`）仍按 SPEC 11.2 给 reviewer 传 `disallowedTools` 含 `Write`、`Edit`，SDK 照样把它们拿掉：配置里加了也写不了，提示词却说能写，审计报不符（SPEC 14.46）。
+所有者 2026-11-30 定把这一处收窄到 `MultiEdit`、`NotebookEdit`。b49 的 reviewer 另指出一处测试缺口，一起补。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b51/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] `new ClaudeRunner(templateConfig(), { query })`（`query` 是记录调用的替身）以角色 `reviewer`、`allowedTools` 为 `Read`、`Glob`、`Grep`、`Bash`、`Write`、`Edit` 跑一次：传给 `query` 的 `options.disallowedTools` 恰好是 `['MultiEdit', 'NotebookEdit']`（次序相同）
+- S2 [新] 同 S1，但 `allowedTools` 是模板配置里 reviewer 的工具（没有写工具）：`options.disallowedTools` 恰好是 `['MultiEdit', 'NotebookEdit']`
+- K1 [保持] S1 那一次：`options.tools` 与 `options.allowedTools` 都恰好是那六个工具、次序相同
+- K2 [保持] 同样的办法以角色 `worker`、以角色 `tester` 各跑一次：`options` 里都没有 `disallowedTools` 这个键
+- K3 [保持] 沙箱的配置里 reviewer 的工具加上 `Write`、`Edit`（已提交）；假 worker 如实；假 reviewer 往**主仓库**根写一个新文件 `stray.txt`，然后以错误结束（场景用 `error`，不给 `result`）；单批次跑一次：退出码 20；journal 里有一条 `escalated`，它的 `reason` 以 `reviewer_touched_main_tree` 开头并含 `stray.txt`；运行结束后 `stray.txt` 仍然存在
+- K4 [保持] 同 K3 的配置，假 reviewer 在主仓库里已被跟踪的 `SPEC.md` 末尾加一行，然后正常结束，`result` 的 `finalText` 是一段没有 JSON 块的文字（结论解析不了）：退出码 20；journal 里有一条 `escalated`，它的 `reason` 以 `reviewer_touched_main_tree` 开头并含 `SPEC.md`；运行结束后主仓库里 `SPEC.md` 的内容与运行之前相同
+
+接口：
+- `ClaudeRunner`（`src/runner/claude.ts`）的构造是 `new ClaudeRunner(config, { query })`；替身 `query` 怎么写、怎样拿到传进去的 `options`、`run` 的参数怎么造，照 `test/runner-claude.test.ts` 开头的 `opts`、`success`、`scripted` 与 `describe('runner-claude: tools whitelist and disallowedTools (SPEC 11.2 v03-b02)', …)` 一组
+- 模板配置用 `test/support/template-config.ts` 导出的 `templateConfig()`
+- 沙箱用 `test/support/sandbox.ts` 导出的 `Sandbox`、`workerScene`、`honestClaims`、`fooledReviewerScene`（照着写假 reviewer 的场景）；改沙箱配置里 reviewer 的工具：`box.read('.collie/collie.toml')`，把 `[agent.reviewer]` 一节的 `allowed_tools` 那一行换掉，`box.write` 写回并 `box.commitAll`
+- 假运行器的场景（`src/runner/fake.ts` 的 `FakeScene`）：要么给 `result`（`RunResult`，最终文字在 `finalText`），要么给 `error`（一个 `Error`，表示崩溃）；`effect` 在结束之前执行，可以写文件（主仓库用 `box.root`）
+
+条目：
+1. 读 SPEC 11.2 里「工具白名单要同时传 `tools` 与 `allowedTools`」那一条与 SPEC 16.33。`src/runner/claude.ts`：给 reviewer 的 `disallowedTools` 改成只有 `MultiEdit`、`NotebookEdit`，**必须**与 `src/roles/reviewer.ts` 的 `FORBIDDEN_WRITE_TOOLS` 用同一份定义（导入它，或把它挪到两边都能导入的地方），不另写一份字面；不要造成循环导入。worker、测试 agent 仍不传 `disallowedTools`。那几行注释跟着改成现在的意思。
+2. 点名允许改写的旧用例，在「偏离或疑问」里列出：`test/runner-claude.test.ts` 的 `reviewer options contain disallowedTools with Write and Edit`：改名为说清现在的行为，四条 `toContain` 换成一条 `toEqual(['MultiEdit', 'NotebookEdit'])`（不许只删掉两条 `toContain` 了事，那样就守不住「不多不少」）。
+   R1 查过：`test/invariants.test.ts` 第 202 行只查 `claude.ts` 里有 `disallowedTools` 这个词，不受影响；`test/runner-claude.test.ts` 里 worker、tester 不带 `disallowedTools` 的两条照旧；K3、K4 守的那条路径现有代码已经做到，不用改 `src/run.ts`。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/runner/claude.ts`、`test/runner-claude.test.ts`（仅条目 2 点名的那一条），以及条目 1 挪定义时用到的 `src/roles/reviewer.ts`。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b51` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`templates/collie.toml`、`SPEC.md`、`AGENT-reviewer.md`、`CONSTRAINTS.md`、`ROLES.md`）
+- 改动 `bash_deny` 的处理、`tools` 与 `allowedTools` 的传法、worker 与测试 agent 的选项；改 `src/run.ts`
+- `runReviewer` 拒绝的清单与运行器拿掉的清单分成两份字面
+- 为了让测试过而删除或跳过任何测试；改写条目 2 点名之外的任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b52 模板配置的模型改成 claude-opus-5-5
+
+优先级：116　依赖：v046-b48
+
+所有者 2026-11-30 定模型固定用 `claude-opus-5-5`（`claude-opus-4-6` 接口一直报 500，SPEC 14.46）。SPEC 3.1 与本项目配置已经改了，模板 `templates/collie.toml` 还是 `claude-opus-4-6`，而 `test/config.test.ts` 用一份内联的 SPEC 3.1 配置钉着模板，R1 改不了测试，所以签这一批。没有新行为，不带情形。
+
+条目：
+1. 读 SPEC 3.1 的配置块与 14.46。`templates/collie.toml`：`[agent.worker]`、`[agent.reviewer]`、`[agent.tester]` 三处 `model = "claude-opus-4-6"` 改成 `model = "claude-opus-5-5"`，别的一个字节都不动。
+2. 点名允许改写的旧用例，在「偏离或疑问」里列出：`test/config.test.ts` 里代表 SPEC 3.1 的内联配置（文件开头那份 TOML 字面与第 100、109、151 行附近对应的对象）里三个角色的 `model` 跟着改成 `claude-opus-5-5`；`loads config without [agent.tester] section (tester is optional)` 里两条 `toBe('claude-opus-4-6')` 换成 `toBe('claude-opus-5-5')`。
+   R1 查过：`test/evidence.test.ts`、`test/view.test.ts`、`test/schema.test.ts` 里的 `claude-opus-4-6` 是各自独立的夹具，与模板无关，不改。
+   别的现有用例因为本批次的改动而失败时：只许做直接要求的最小改动，不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准的，才停下不改，写明是哪一条。
+
+本批次只改 `templates/collie.toml` 与 `test/config.test.ts`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过 | `npm test` | exit 0 |
+| 模板三处都是新模型、没有旧模型 | `test "$(grep -c '^model = "claude-opus-5-5"$' templates/collie.toml)" = 3 && ! grep -qF "claude-opus-4-6" templates/collie.toml` | exit 0 |
+| 钉着模板的用例跟着改了 | `! grep -qF "claude-opus-4-6" test/config.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`SPEC.md`）；在模板里加注释或改三行 `model` 之外的任何行
+- 改 `src/` 下任何文件；改 `test/config.test.ts` 之外的测试文件
+- 为了让测试过而删除或跳过任何测试；改写条目 2 点名之外的任何已有断言
+- 新增依赖

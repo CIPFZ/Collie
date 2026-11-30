@@ -113,13 +113,13 @@ name = "collie"
 repo = "https://github.com/CIPFZ/Collie"
 
 [agent.worker]
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"   # 所有者 2026-11-30 定（14.46）；之前是 claude-opus-4-6
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 200           # v02-b02 第 1 次运行 120 轮用满（三条目 +668 行），上调
 permission_mode = "bypassPermissions"   # v0.1 裁定，见下
 
 [agent.reviewer]
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Glob", "Grep", "Bash"]   # 无 Write/Edit：物理上无法改代码
 max_turns = 60
 permission_mode = "bypassPermissions"
@@ -712,7 +712,7 @@ interface RunResult {
   只是「这些工具免询问」，**不限制可用集合**；限制可用集合要用 `tools`（`string[]`）。Collie 从 v01-b05 起只传了 `allowedTools`，
   两个角色实际拿到的都是全部 27 个默认工具，加上 `bypassPermissions`，reviewer 的 Write / Edit 一直可用——「物理上无法改代码」
   在 v03-b01-fix 之前从未成立，只是 reviewer 碰巧没用。runner 必须 `tools: [...allowed_tools]`、`allowedTools: [...allowed_tools]`、
-  `disallowedTools: ['Write', 'Edit', 'MultiEdit', 'NotebookEdit']`（仅 reviewer）三者同传；初始化消息里的工具清单必须等于白名单。
+  `disallowedTools: ['MultiEdit', 'NotebookEdit']`（仅 reviewer；所有者 2026-11-30 定从四个收窄到两个，`Write`、`Edit` 交给配置的白名单决定，见 14.46、16.33）三者同传；初始化消息里的工具清单必须等于白名单。
 - **reviewer 的 Bash 命令级黑名单**：工具白名单挡不住 `Bash` 里的 `git push` / `git commit` / `gh`。runner 为 reviewer 注册 SDK
   `hooks.PreToolUse`（matcher `Bash`），命令匹配 `[agent.reviewer].bash_deny` 任一正则即返回
   `{ hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason }`，并在事件流记一条 `tool.denied`
@@ -1407,6 +1407,7 @@ v0.4 是否记为收口、下一步做什么，提请所有者裁定；`docs/ops
 第三十二次队列（2026-11-24，第一次由 `collie follow` 跑）之后：裁定见 14.43；三个新批次见 16.30（v046-b44、b45、b46）。「第 14 章是否记为收口」提请所有者（D15）。
 第三十三次队列（2026-11-24，第二次由 `collie follow` 跑）之后：裁定见 14.44；两个新批次与「手册为什么还没有重写」见 16.31（v046-b47、b48）。D15 仍等所有者。
 第三十四次队列（2026-11-25）之后：裁定与第 14 章收口（所有者 2026-11-25 定，D15）见 14.45；需求审查第 3 批与一处显示见 16.32（v046-b49、b50）。R1 这一轮重写了 `AGENT-reviewer.md`、改了铁律 6 与 `ROLES.md` 的 R4 一节。
+第三十五次队列（2026-11-30）之后：裁定与所有者的两项决定（固定用 `claude-opus-5-5`；SPEC 11.2 对 reviewer 只拿掉 `MultiEdit`、`NotebookEdit`）见 14.46；新批次见 16.33（v046-b51）与 14.46（v046-b52，模板的模型）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2599,6 +2600,33 @@ R1 定的与做的：
 - 照所有者 2026-11-24 同意的 16.24 的表，改了铁律 6 的「只看」清单与 `ROLES.md` 的 R4 一节（三件事、输入输出、E5 一环）；R4 的工具白名单一行等第 3 批。
 - 追加 v046-b49（需求审查第 3 批）、v046-b50（`why` 显示 `test_gaps`）（16.32），都带情形。第三十五次队列仍由 `collie follow` 跑，`批次上限` 填 2。
 
+### 14.46 第三十五次队列的裁定；模型换成 `claude-opus-5-5`；SPEC 11.2 收窄（2026-11-30）
+
+**开跑前卡了 5 天。** 模型接口对 `claude-opus-4-6` 一直报 HTTP 500，`follow` 的开跑前检查 `runner` 一项连着失败 5 次（11-25 一次，11-30 四次），退避重试照设计走（10、20、40、60 分钟）。这是退避第一次在真实运行里出现，行为与 14.4 写的一致。
+所有者 2026-11-30 指示换模型，操作员把本项目配置里三个角色换成 `claude-opus-5-5`（`2600d7e`），换完第一次检查就过了。**所有者 2026-11-30 定：固定用 `claude-opus-5-5`**，SPEC 3.1 R1 这一轮改，模板由 v046-b52 改。理由：接下来要数两次队列看判 PASS 之后还要靠操作员查出的问题剩多少，中途再换模型就分不清变化是谁带来的。
+
+队列 q-20261130051149（由 `collie follow` 起，固定版本 `61d5ee2`，`--max 2`，26 分钟，退出码 20）：v046-b49 第 1 次 BLOCK（规则 10，采用 reviewer 原值），v046-b50 没有跑。`follow` 自己交了汇报并推送。主分支 CI 全程是绿的（Run 551~557）。
+
+- **reviewer 用重写后的手册第一轮：** 没有重跑验收命令，没有查推送与 CI，结论里没有 `evidence`，写了 1 条 `test_gaps`；11 轮 148 秒（前几轮 25~53 轮、316~440 秒）；核对表每个打勾附了 `文件:行号`，操作员抽查 8 处都对。这一轮同时换了模型，两者各起多大作用分不开。
+- **BLOCK 的理由成立，是 R1 签发时漏查。** SPEC 11.2 与 `src/runner/claude.ts` 仍给 reviewer 传 `disallowedTools` 含 `Write`、`Edit`，配置里加了写工具也写不了，提示词却会说能写，审计报不符、队列停表。
+  worker 在「偏离或疑问」里写了这件事，reviewer 判 BLOCK，操作员在独立克隆里给 reviewer 加写工具真跑一次证实（SDK 给的工具只有 `Bash, Glob, Grep, Read`，`audit.result` `mismatch`）。R1 签发时只查了 `src/roles/reviewer.ts` 与配置，没有查运行器那一层。
+- **b49 的代码按可接受记**（`82835ff`，在主分支上）：三个条目都做到了，范围与额外禁止没有越界，被改的断言只有点名允许的那一条。backlog 状态保留 `blocked`。
+  R1 读了改动；HEAD 上 lint、类型检查通过，全量测试 1651 个全过，变异检查 `caught 48 survived 0`。
+- **reviewer 写的 `test_gaps` 成立：** reviewer 出错或结论解析不了时也要查主工作区，这条路径没有用例守着（操作员把检查挪进「能解析」的分支，全量仍全绿）。v046-b51 补。
+- **新模型三个角色都只用 Bash 读写文件**，不调 `Read`、`Write`、`Edit`。按工具名做的统计（第一次改文件、读了 SPEC 哪几段、碰没碰 `test/acceptance/`）对它不再成立，操作员改从命令里看；worker 与测试 agent 的边界本来就靠 git 查，不受影响。
+
+**所有者 2026-11-30 定：SPEC 11.2 对 reviewer 只拿掉 `MultiEdit`、`NotebookEdit`。** reviewer 一直可以用 Bash 写文件，拿掉 `Write`、`Edit` 只是名义上的隔离；真正兜底的是：它在 `head_sha` 的临时 worktree 里工作、R2 的取证在它之前做完（v046-b43）、它结束之后 R2 查主工作区（v046-b49）、`bash_deny` 拦 git 的写操作。
+`Write`、`Edit` 给不给，由配置里的白名单决定。
+
+判 PASS 之后查出的问题：这一批没有判 PASS。操作员列了 7 条，实质 1 条（就是 BLOCK 的理由，reviewer 自己查出来的）。另有：手册第 5 节第 3 条「你现在没有写文件的工具」与将来的提示词相反（给 reviewer 加写工具时 R1 一起改）；`follow` 在退避等待期间每圈仍打印 `follow: action=run`（不改，记一笔）。
+
+R1 定的与做的：
+- 固定版本前移到 `7438561`（v046-b49 的收尾提交，代码与 HEAD 相同，锁文件没变）：reviewer 结束后查主工作区从第三十六次队列起生效。这时 reviewer 仍没有写工具，查的是它用 Bash 误写主仓库。
+- SPEC 3.1 的模型改成 `claude-opus-5-5`；本项目配置里那三行的注释改成「所有者定」。`templates/collie.toml` 被 `test/config.test.ts` 的内联配置钉着，R1 改不了测试，签 v046-b52 来改。
+- 改 SPEC 11.2 那一句；追加 v046-b51（16.33）、v046-b52（模板的模型）。第三十六次队列跑 v046-b50、b51、b52，仍由 `collie follow` 跑，`批次上限` 填 3。
+- b51 通过并进了固定版本之后，R1 给本项目配置里的 reviewer 加 `Write`、`Edit`，同时改手册第 5 节、铁律 2、`ROLES.md` 的工具白名单一行、SPEC 3.1 reviewer 那一行的注释。
+- 签发自查加一条：改某个角色工具的批次，签之前查到运行器那一层（`src/runner/claude.ts` 与 SPEC 11.2）。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3210,7 +3238,7 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 | 2a（v046-b46，已通过） | reviewer 的输入：R2 把取证结果交给它；输出里的 `evidence` 不再要求（R2 本来就不读） | 不改手册：提示词里还写着「逐条原样实跑」，见 16.31 |
 | 2a 的后一半（v046-b47） | 提示词：拿到取证结果时不再要求重跑验收命令，输出里不写 `evidence` | 与 2b 一起进了固定版本之后，R1 一次重写 `AGENT-reviewer.md`（不再重跑验收命令，三件事）；铁律 6 的「只看」清单 |
 | 2b（v046-b48） | reviewer 的输出新加 `test_gaps`；结论是 PASS 而 `test_gaps` 非空时队列停下 | 手册里「测试缺口」改成写进 `test_gaps`（随上一行一起改） |
-| 3（v046-b49） | reviewer 能在自己的工作目录里写文件；结束后 R2 查主工作区，不干净就上报 | 本项目配置里 reviewer 的工具加 `Write`、`Edit`；手册第 5 节第 3 条改成「做实验」一节；铁律 2 加 R4 那一句；`ROLES.md` 的 R4 工具白名单一行 |
+| 3（v046-b49、b51） | reviewer 能在自己的工作目录里写文件；结束后 R2 查主工作区，不干净就上报。b49 被拦（真实运行器仍拿掉 `Write`、`Edit`），b51 收窄（14.46） | b51 进了固定版本之后：本项目配置里 reviewer 的工具加 `Write`、`Edit`；手册第 5 节第 3 条改成「做实验」一节；铁律 2 加 R4 那一句；`ROLES.md` 的 R4 工具白名单一行；SPEC 3.1 reviewer 那一行的注释 |
 
 **第 1 批（v046-b43）的做法。**
 - R2 读到有效的汇报、核过提交之后，先取证（验收命令、推送、CI、受保护路径、依赖；`ci.resolved`、`evidence.collected` 照常记）。
@@ -3296,3 +3324,11 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - 本项目配置里给 reviewer 加 `Write`、`Edit`，等这一批进了固定版本之后由 R1 改；同时改手册第 5 节第 3 条、铁律 2、`ROLES.md` 的工具白名单一行。
 
 **`why` 显示 `test_gaps`（v046-b50）。** 一次运行的 `reviewer.verdict` 事件带 `test_gaps` 时：`why` 的文字里 reviewer 那一行之后多一行 `test_gaps: <JSON 数组>`；JSON 里那次 attempt 的 `reviewer` 多一个键 `testGaps`。没有时文字与 JSON 都不变（键不出现）。`report` 里每个批次那一段用的是同一份文字，跟着变。
+
+### 16.33 真实运行器对 reviewer 只拿掉 `MultiEdit`、`NotebookEdit`（v046-b51）
+
+依据见 14.46（所有者 2026-11-30 定）、16.32。带情形。
+
+- `src/runner/claude.ts` 给 reviewer 的 `disallowedTools` 从 `Write`、`Edit`、`MultiEdit`、`NotebookEdit` 收窄到 `MultiEdit`、`NotebookEdit`，与 `runReviewer` 拒绝的清单（`src/roles/reviewer.ts` 的 `FORBIDDEN_WRITE_TOOLS`）用同一份定义，不另写一份。worker、测试 agent 仍不传 `disallowedTools`。
+- 补 v046-b49 reviewer 指出的测试缺口：reviewer 改了主工作区之后抛错，或回一份解析不了的结论，仍以 `reviewer_touched_main_tree` 上报，被跟踪的文件恢复、未跟踪的留着。现有代码已经这样做，这两条是 [保持]。
+- 之后（b51 进了固定版本）R1 给本项目配置里的 reviewer 加 `Write`、`Edit`，同时改手册第 5 节、铁律 2、`ROLES.md` 的工具白名单一行。
