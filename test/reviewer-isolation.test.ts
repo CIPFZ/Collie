@@ -130,7 +130,7 @@ describe('reviewer-isolation: no write capability', () => {
     expect(runner.calls[0]?.allowedTools).toEqual(['Read', 'Glob', 'Grep', 'Bash']);
   });
 
-  it.each(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])(
+  it.each(['MultiEdit', 'NotebookEdit'])(
     'refuses to launch when the whitelist grants %s',
     async (tool) => {
       const tainted = {

@@ -22,8 +22,15 @@ export const REVIEWER_MANUAL = 'AGENT-reviewer.md';
 export const VERDICT_FILE_NAME = 'verdict.md';
 const BATCHES_RELATIVE_DIR = join('.collie', 'batches');
 
-/** Tools that would let the reviewer change the repository (backlog v01-b03 forbidden list). */
-export const WRITE_TOOLS: readonly string[] = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
+/**
+ * Write tools the reviewer must never be granted (backlog v01-b03 forbidden list,
+ * narrowed by SPEC 16.32: `Write` and `Edit` are allowed so the reviewer can
+ * write scratch experiments in its own head_sha worktree).
+ */
+export const FORBIDDEN_WRITE_TOOLS: readonly string[] = ['MultiEdit', 'NotebookEdit'];
+
+/** SPEC 16.32: the reviewer may write scratch files only when it has this tool. */
+const SCRATCH_WRITE_TOOL = 'Write';
 
 /**
  * Everything the reviewer may be told (SPEC 4.2): the diff pointer, the batch
@@ -106,9 +113,23 @@ function buildEvidenceSection(evidence: NonNullable<ReviewerInput['evidence']>):
   return lines.join('\n');
 }
 
+/** Options for buildReviewerPrompt that are not part of the reviewer's input. */
+export interface ReviewerPromptOptions {
+  /** SPEC 16.32: the reviewer's tool whitelist; decides the "输出" section wording. */
+  allowedTools?: readonly string[];
+}
+
 /** Builds the reviewer prompt from the SPEC 4.2 allow-list only. */
-export function buildReviewerPrompt(input: ReviewerInput): string {
+export function buildReviewerPrompt(
+  input: ReviewerInput,
+  opts: ReviewerPromptOptions = {},
+): string {
   const data = validInput(input);
+  // SPEC 16.32: wording of the first "输出" line depends on whether Write is granted.
+  const writeLine =
+    opts.allowedTools?.includes(SCRATCH_WRITE_TOOL) === true
+      ? '你可以在当前目录里写临时文件做实验，它们不会进仓库；不要写当前目录以外的任何地方。'
+      : '你没有写文件的工具。';
   const range = `${data.base_sha}..${data.head_sha}`;
   const sections = [
     `# 审核批次 ${data.batch_id}`,
@@ -154,7 +175,7 @@ export function buildReviewerPrompt(input: ReviewerInput): string {
     [
       '## 输出',
       '',
-      '你没有写文件的工具。把完整裁决（推理正文 + 尾部 ```json 块，字段见 SPEC 3.5）',
+      `${writeLine}把完整裁决（推理正文 + 尾部 \`\`\`json 块，字段见 SPEC 3.5）`,
       `作为最终回复输出，由 R2 落盘到 \`.collie/batches/${data.batch_id}/${VERDICT_FILE_NAME}\`。`,
       ...(data.evidence !== undefined
         ? ['JSON 块里不要写 `evidence`：证据以 R2 的取证结果为准。']
@@ -180,11 +201,11 @@ export async function runReviewer(
   } = {},
 ): Promise<RunResult> {
   const tools = cfg.agent.reviewer.allowed_tools;
-  const writable = tools.filter((t) => WRITE_TOOLS.includes(t));
+  const writable = tools.filter((t) => FORBIDDEN_WRITE_TOOLS.includes(t));
   if (writable.length > 0) {
     throw new ReviewerError(`reviewer must not have write tools, got ${writable.join(', ')}`);
   }
-  const prompt = buildReviewerPrompt(input);
+  const prompt = buildReviewerPrompt(input, { allowedTools: tools });
   const systemPrompt = readFileSync(join(root, REVIEWER_MANUAL), 'utf8');
   return runner.run({
     role: 'reviewer',

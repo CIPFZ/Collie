@@ -424,7 +424,8 @@ export class ClaudeRunner implements AgentRunner {
 
     /**
      * SPEC 11.2 (v03-b02): tools the reviewer must never have, even if
-     * allowedTools accidentally included them. Matches roles/reviewer.ts WRITE_TOOLS.
+     * allowedTools accidentally included them. Stricter than roles/reviewer.ts
+     * FORBIDDEN_WRITE_TOOLS, which SPEC 16.32 narrowed to MultiEdit / NotebookEdit.
      */
     const REVIEWER_DISALLOWED_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 

@@ -272,6 +272,34 @@ async function withHeadWorktree<T>(
   }
 }
 
+/** Files an agent left changed in the main working tree (SPEC 16.14, 16.17, 16.32). */
+interface MainTreeTouch {
+  /** Every path in `git status --porcelain`, in order. */
+  files: string[];
+  /** Tracked paths (modified or deleted), already restored to HEAD. */
+  trackedFiles: string[];
+  /** Untracked paths, left in place. */
+  untrackedFiles: string[];
+}
+
+/**
+ * SPEC 16.14 step 4, 16.17, 16.32: checks the main working tree after an agent
+ * that must not touch it (tester, reviewer). When dirty, restores tracked files
+ * to HEAD, leaves untracked files alone, and reports what was found.
+ * Returns undefined when the tree is clean.
+ */
+async function restoreMainTree(root: string): Promise<MainTreeTouch | undefined> {
+  const mainStatus = await status(root);
+  if (mainStatus.clean) return undefined;
+  const files = mainStatus.entries.map((e) => e.path);
+  const trackedFiles = mainStatus.entries.filter((e) => e.code !== '??').map((e) => e.path);
+  const untrackedFiles = mainStatus.entries.filter((e) => e.code === '??').map((e) => e.path);
+  if (trackedFiles.length > 0) {
+    await git(root, ['checkout', 'HEAD', '--', ...trackedFiles]);
+  }
+  return { files, trackedFiles, untrackedFiles };
+}
+
 /** Persists the reviewer's final reply as verdict.md (SPEC 3.5) and parses it. */
 function persistVerdict(
   root: string,
@@ -1592,19 +1620,10 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
           });
 
         // SPEC 16.14 step 4: check main workspace — git status --porcelain must be empty.
-        const mainStatus = await status(root);
-        if (!mainStatus.clean) {
-          const touchedFiles = mainStatus.entries.map((e) => e.path);
-          const testerTouchReason = `tester_touched_main_tree: ${touchedFiles.join(', ')}`;
-          // SPEC 16.17 (v046-b20): separate tracked and untracked files.
-          const trackedFiles = mainStatus.entries.filter((e) => e.code !== '??').map((e) => e.path);
-          const untrackedFiles = mainStatus.entries
-            .filter((e) => e.code === '??')
-            .map((e) => e.path);
-          // Restore tracked files (modified or deleted) to HEAD; leave untracked files alone.
-          if (trackedFiles.length > 0) {
-            await git(root, ['checkout', 'HEAD', '--', ...trackedFiles]);
-          }
+        const mainTouch = await restoreMainTree(root);
+        if (mainTouch !== undefined) {
+          const { trackedFiles, untrackedFiles } = mainTouch;
+          const testerTouchReason = `tester_touched_main_tree: ${mainTouch.files.join(', ')}`;
           // Write tester.md with two sections (SPEC 16.17).
           const testerMdLines: string[] = ['# Tester report', ''];
           testerMdLines.push('## 恢复了的被跟踪文件', '');
@@ -2306,6 +2325,9 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
         finalText = undefined;
         rec.record('escalated', { reason: `reviewer failed: ${message(error)}` });
       }
+      // SPEC 16.32 (v046-b49): the reviewer may write in its own worktree, never in
+      // the main tree. Checked whether or not the verdict parses, before verdict.md lands.
+      const reviewerTouch = await restoreMainTree(root);
       const verdict = persistVerdict(root, batchId, finalText);
       // SPEC 13.1 (v0.4): truncate each gap to 300 chars, at most 20.
       // eslint-disable-next-line no-restricted-syntax -- SPEC 13.1: fixed format bounds
@@ -2332,8 +2354,18 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
           : { error: verdict.error },
       );
 
-      return { skipped: false as const, verdict, collected };
+      return { skipped: false as const, verdict, collected, reviewerTouch };
     });
+    // SPEC 16.32 (v046-b49): reviewer changed the main tree → escalate (BLOCK, exit 20).
+    if (!outcome.skipped && outcome.reviewerTouch !== undefined) {
+      const verdictFile = verdictPath(root, batchId);
+      return await escalateAndCommit({
+        reason: `reviewer_touched_main_tree: ${outcome.reviewerTouch.files.join(', ')}`,
+        progressPrefix: '上报：reviewer 改动了主工作区 — ',
+        ...(existsSync(verdictFile) ? { extraCommitFiles: [relative(root, verdictFile)] } : {}),
+        evidenceBaseSha: baseSha,
+      });
+    }
     // SPEC 16.29 (v046-b43): branch on whether the reviewer was skipped.
     const { collected } = outcome;
     const reviewerSkipped = outcome.skipped;
