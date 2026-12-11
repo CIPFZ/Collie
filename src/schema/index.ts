@@ -177,6 +177,37 @@ export const LimitsSchema = z.strictObject({
 });
 export type Limits = z.infer<typeof LimitsSchema>;
 
+/**
+ * SPEC 16.38 (v046-b61): one `[env].allow` entry. Either a full variable name,
+ * a prefix ending in `*` (prefix match) or a suffix starting with `*` (suffix
+ * match); the remaining characters are letters, digits and underscore, and the
+ * name cannot start with a digit.
+ */
+export const ENV_ALLOW_ITEM_PATTERN = /^(\*?[A-Za-z_][A-Za-z0-9_]*\*?)$/;
+
+/**
+ * A single `[env].allow` item. The error names the offending item; the config
+ * error's path (`env.allow.N`) says which one it is (SPEC 16.38).
+ */
+export const EnvAllowItemSchema = z.string().superRefine((item, ctx) => {
+  if (!ENV_ALLOW_ITEM_PATTERN.test(item)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `invalid env.allow item "${item}": want VAR, PREFIX_* or *_SUFFIX (letters, digits, underscore; no leading digit)`,
+      input: item,
+    });
+  }
+});
+
+/**
+ * SPEC 16.38 (v046-b61): optional `[env]` section; `allow` is the only key.
+ * Absent → the runner uses its built-in default list (DEFAULT_ENV_ALLOW).
+ */
+export const EnvConfigSchema = z.strictObject({
+  allow: z.array(EnvAllowItemSchema).nonempty(),
+});
+export type EnvConfig = z.infer<typeof EnvConfigSchema>;
+
 /** SPEC 14.3: optional notification configuration. */
 export const NotifyConfigSchema = z.strictObject({
   /** Path to a file containing the webhook URL; `~` expands to home (same tilde rule as CI token). */
@@ -210,6 +241,8 @@ export const CollieConfigSchema = z.strictObject({
   }),
   /** SPEC 14.3: optional notification section. */
   notify: NotifyConfigSchema.optional(),
+  /** SPEC 16.38 (v046-b61): optional env allow list for the agent subprocess. */
+  env: EnvConfigSchema.optional(),
 });
 export type CollieConfig = z.infer<typeof CollieConfigSchema>;
 

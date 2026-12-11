@@ -75,6 +75,39 @@ export interface ClaudeRunnerOptions {
 /** The platform dependency this runner brings (ADR-004); the only place its name is spelled. */
 export const CLAUDE_SDK_PACKAGE = '@anthropic-ai/claude-agent-sdk';
 
+/**
+ * SPEC 16.38 (v046-b61): the env allow list used when collie.toml has no
+ * `[env]` section. An entry ending in `*` matches by prefix, one starting with
+ * `*` matches by suffix, anything else must be the full name. The list is the
+ * operator's two experiments (SPEC 14.48, 14.49): the model endpoint needs only
+ * `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL`, `IS_SANDBOX` is for CLIs run as
+ * root, `SSH_AUTH_SOCK` lets workers push over an ssh agent, and `npm_config_*`
+ * keeps `npm` / `npx` working inside the agent.
+ */
+export const DEFAULT_ENV_ALLOW: readonly string[] = [
+  'PATH',
+  'HOME',
+  'TMPDIR',
+  'SHELL',
+  'LANG',
+  'TERM',
+  'LC_*',
+  '*_PROXY',
+  '*_proxy',
+  'NO_PROXY',
+  'IS_SANDBOX',
+  'SSH_AUTH_SOCK',
+  'ANTHROPIC_*',
+  'npm_config_*',
+];
+
+/** SPEC 16.38 (v046-b61): does one allow-list entry cover this variable name? */
+function matchesEnvAllow(entry: string, name: string): boolean {
+  if (entry.startsWith('*')) return name.endsWith(entry.slice(1));
+  if (entry.endsWith('*')) return name.startsWith(entry.slice(0, -1));
+  return name === entry;
+}
+
 const EXIT_OK = 0;
 const EXIT_FAILED = 1;
 /**
@@ -457,12 +490,15 @@ export class ClaudeRunner implements AgentRunner {
 
     // SPEC 3.1 (token_file): strip CI tokens from the subprocess environment.
     // The worker's event stream is persisted raw (Q5); tokens must not leak.
+    // SPEC 16.38 (v046-b61): the env is an allow list — the configured
+    // `[env].allow`, or DEFAULT_ENV_ALLOW when the section is absent — so the
+    // agent no longer inherits whatever the host session happened to export.
     const STRIPPED_ENV_KEYS = ['GITHUB_TOKEN', 'GH_TOKEN'];
+    const envAllow = this.config.env?.allow ?? DEFAULT_ENV_ALLOW;
     const sanitizedEnv: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
-      if (!STRIPPED_ENV_KEYS.includes(key) && value !== undefined) {
-        sanitizedEnv[key] = value;
-      }
+      if (value === undefined || STRIPPED_ENV_KEYS.includes(key)) continue;
+      if (envAllow.some((entry) => matchesEnvAllow(entry, key))) sanitizedEnv[key] = value;
     }
 
     // SPEC 11.2 (v02-b04-fix3): capture the worker subprocess pid via the
@@ -578,7 +614,7 @@ export class ClaudeRunner implements AgentRunner {
         : {}),
       // SPEC 11.2: resume a previous session.
       ...(opts.resumeSessionId === undefined ? {} : { resume: opts.resumeSessionId }),
-      // SPEC 3.1 (token_file): sanitized subprocess env without CI tokens.
+      // SPEC 3.1 (token_file) / 16.38: allow-listed subprocess env without CI tokens.
       env: sanitizedEnv,
       // SPEC 11.2 (v02-b04-fix3): custom subprocess spawner to capture worker pid.
       spawnClaudeCodeProcess: spawnHook,
