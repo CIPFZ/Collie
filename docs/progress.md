@@ -2856,4 +2856,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b61 · r-20261211195151 · PASS
+
+- 时间：2026-12-11T20:25:34.481Z
+- 裁定：规则 10，三个条目与全部额外禁止逐条核对通过，范围干净、已有断言零改动；七个实验里六个能被现有用例抓住，实现与条目/情形一致，查出的三处只是验收测试守不住（缺省清单其余 12 项、allow = []、两端带 * 的写法），写进 test_gaps 不影响通过。
+- 提交：`542fe5f`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1784 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b61` → exit 0，17 passed, 0 failed
+  - `grep -q '^# \[env\]' templates/collie.toml && ! grep -q '^allow = ' templates/collie.toml` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48864670392
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
