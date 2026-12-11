@@ -2701,4 +2701,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b52 · r-20261211074419 · PASS
+
+- 时间：2026-12-11T08:04:07.408Z
+- 裁定：规则 10，模板三处 model 改为 claude-opus-5-5 且无其他字节改动；test/config.test.ts 只改了条目 2 点名的内联 TOML、三个 toEqual 的 model 字段与 tester 可选用例的两条 toBe，无删除、无改松；范围、受保护路径、依赖均未越界。
+- 提交：`331d2f5`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1666 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 48 survived 0 invalid 0 timeout 0 stale 0
+  - `test "$(grep -c '^model = "claude-opus-5-5"$' templates/collie.toml)" = 3 && ! grep -qF "claude-opus-4-6" templates/collie.toml` → exit 0，exit 0
+  - `! grep -qF "claude-opus-4-6" test/config.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48739855991
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
