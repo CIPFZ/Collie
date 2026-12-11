@@ -337,6 +337,50 @@ function extractSessionId(message: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * SPEC 16.34 (v046-b55): split a Bash command into simple commands for bash_deny.
+ * Unquoted `;`, `&` (so `&&` too), `|` (so `||` too), `(` and newline separate
+ * segments; anything inside single or double quotes does not. A backslash escapes
+ * the next character outside quotes and inside double quotes; inside single
+ * quotes it is literal, as in bash. Each segment has its leading whitespace removed.
+ */
+export function splitSimpleCommands(command: string): string[] {
+  const segments: string[] = [];
+  let current = '';
+  let quote: "'" | '"' | null = null;
+  for (let i = 0; i < command.length; i++) {
+    const ch = command.charAt(i);
+    if (quote === "'") {
+      current += ch;
+      if (ch === "'") quote = null;
+      continue;
+    }
+    if (ch === '\\' && i + 1 < command.length) {
+      current += ch + command.charAt(i + 1);
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      current += ch;
+      if (ch === '"') quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === ';' || ch === '&' || ch === '|' || ch === '(' || ch === '\n') {
+      segments.push(current.trimStart());
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  segments.push(current.trimStart());
+  return segments;
+}
+
 export class ClaudeRunner implements AgentRunner {
   private readonly config: CollieConfig;
   private readonly queryFn: ClaudeQuery;
@@ -457,8 +501,10 @@ export class ClaudeRunner implements AgentRunner {
                       typeof (toolInput as Record<string, unknown>).command === 'string'
                         ? ((toolInput as Record<string, unknown>).command as string)
                         : '';
+                    // SPEC 16.34 (v046-b55): every simple command against every pattern.
+                    const segments = splitSimpleCommands(command);
                     for (const pattern of bashDeny) {
-                      if (pattern.test(command)) {
+                      if (segments.some((segment) => pattern.test(segment))) {
                         // SPEC 11.2: emit tool.denied to the event stream.
                         opts.onEvent?.({
                           event: 'tool.denied',
