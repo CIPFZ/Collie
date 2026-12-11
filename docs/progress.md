@@ -2892,4 +2892,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b63 · r-20261211210912 · PASS
+
+- 时间：2026-12-11T21:31:46.853Z
+- 裁定：规则 10，新增两条用例都做到了条目要求：「收工」那一行加上时间、notify_* 两圈不带时间或时间取成开始时刻，实测都会让用例失败；diff 只在 test/follow.test.ts 末尾新增，没改 src/，也没改任何已有断言。
+- 提交：`7b9c343`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1793 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/follow.test.ts` → exit 0，35 passed, 0 failed
+  - `grep -qF "收工 line stays untimed and notify_* action lines carry the cycle time (v046-b63)" test/follow.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48878087997
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
