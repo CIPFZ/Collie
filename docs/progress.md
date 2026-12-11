@@ -2946,4 +2946,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b65 · r-20261211232503 · PASS
+
+- 时间：2026-12-11T23:56:46.806Z
+- 裁定：规则 10，两个条目都做到了，范围和额外禁止都没犯，撤掉任何一处实现验收测试都会变红；只有 S4 没守住标题的完整格式，记为 test_gaps。
+- 提交：`b4de616`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1812 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b65` → exit 0，7 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48900175452
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
