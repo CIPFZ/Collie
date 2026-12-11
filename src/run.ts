@@ -2126,8 +2126,13 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       }
     }
 
+    // SPEC 3.5 / 16.34 (v046-b53): past the three checks, every downstream use carries
+    // the 40-char sha resolved in step 3, so a short sha in the report.md never reaches
+    // the reviewer worktree, collectEvidence, the ci events, or the reviewer input.
+    const headSha = resolvedHead;
+
     // Worker output is taskSha..head_sha: the task commit is R2's, not the worker's (SPEC 3.3).
-    const outcome = await withHeadWorktree(root, batchId, report.head_sha, async (tree) => {
+    const outcome = await withHeadWorktree(root, batchId, headSha, async (tree) => {
       // SPEC 16.29 (v046-b43): collect evidence BEFORE reviewer (ci phase first).
       // Clears worker_pid — the worker is done (SPEC 11.3).
       updateHeartbeat(root, {
@@ -2149,7 +2154,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
         // SPEC 11.7 (v02-e-fix): protectedDiff and deps use the current run's
         // taskSha so R2's own progress commits don't trigger arbiter rule 2.
         taskSha,
-        headSha: report.head_sha,
+        headSha,
         commands: verifyCommands(config.verify.commands, batch),
         config,
         fetch: ctx.fetch,
@@ -2165,7 +2170,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       });
       if (collected.ciWait?.timedOut === true) {
         rec.record('ci.wait_timeout', {
-          head_sha: report.head_sha,
+          head_sha: headSha,
           waited_secs: Math.round(collected.ciWait.waitedMs / MS_PER_SECOND),
           polls: collected.ciWait.polls,
           last_state: collected.ciWait.lastState,
@@ -2178,7 +2183,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
         collected.ciWait.result !== undefined
       ) {
         rec.record('ci.resolved', {
-          head_sha: report.head_sha,
+          head_sha: headSha,
           conclusion: collected.evidence.ci_conclusion,
           branch_matched: collected.evidence.ci_branch_matched,
           run_url: collected.evidence.ci_run_url,
@@ -2192,7 +2197,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       ) {
         // Single query (not pushed + waited), but still resolved.
         rec.record('ci.resolved', {
-          head_sha: report.head_sha,
+          head_sha: headSha,
           conclusion: collected.evidence.ci_conclusion,
           branch_matched: collected.evidence.ci_branch_matched,
           run_url: collected.evidence.ci_run_url,
@@ -2269,7 +2274,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       // E5: the reviewer works in the head_sha worktree, where report.md does not exist (SPEC 3.5).
       let finalText: string | undefined;
       rec.record('reviewer.started', {
-        head_sha: report.head_sha,
+        head_sha: headSha,
         model: config.agent.reviewer.model,
         max_turns: config.agent.reviewer.max_turns,
       });
@@ -2286,7 +2291,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
             // SPEC 11.7 (v02-e-fix): use the first run's base_sha for the reviewer,
             // not taskSha. This means attempt ≥ 2 diffs include prior attempt commits.
             base_sha: baseSha,
-            head_sha: report.head_sha,
+            head_sha: headSha,
             items: batch.items,
             acceptance: batch.acceptance,
             spec_paths: ['SPEC.md', 'CONSTRAINTS.md'],
