@@ -2770,4 +2770,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b59 · r-20261211135337 · PASS
+
+- 时间：2026-12-11T14:30:34.673Z
+- 裁定：规则 10，src/run.ts 按 SPEC 16.36 落地：只有 test_gaps 时继续跑，攒下的 queue.paused 统一在 queue.finished 前补记，limit/exhausted 转为 paused；其余路径不变。五个撤一次的实验都有验收用例失败，边界实验结果正确。
+- 提交：`bc91af9`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1716 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b59` → exit 0，8 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48800818043
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
