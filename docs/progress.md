@@ -2821,4 +2821,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b58 · r-20261211165320 · PASS
+
+- 时间：2026-12-11T17:16:34.495Z
+- 裁定：规则 10，新加的一组用例在 7 位 head_sha、CI 一直 pending 直到超时的情形下，断言 ci.wait_timeout.head_sha 是 40 位、退出码 10、FIX、没有 reviewer.started；把 run.ts 改回 report.head_sha 时用例失败（实验 A）。只加不改，没有越界。
+- 提交：`3bfad75`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1735 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/report-sha.test.ts` → exit 0，12 passed, 0 failed
+  - `grep -qF "ci.wait_timeout head_sha (SPEC 3.5, v046-b58)" test/report-sha.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48832177555
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->

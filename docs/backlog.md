@@ -122,7 +122,7 @@
 | 120 | v046-b59 | 通过但有 `test_gaps` 时队列不停下，跑完这一轮再停（带情形） | v046-b48, v046-b55 | passed |
 | 121 | v046-b56 | `follow` 每圈那一行带上时间（带情形） | v046-b52 | passed |
 | 122 | v046-b57 | `follow` 复用固定版本目录之前先查它完整（带情形） | v046-b56 | passed |
-| 123 | v046-b58 | 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试） | v046-b53 | pending |
+| 123 | v046-b58 | 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试） | v046-b53 | passed |
 | 124 | v046-b60 | `bash_deny` 分段再补三处：`)`、段首的关键字、注释（带情形） | v046-b55 | pending |
 | 125 | v046-b61 | 运行器交给 agent 的环境变量只留一份允许清单（带情形） | v046-b55, v046-b60 | pending |
 | 126 | v046-b62 | 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（带情形） | v046-b51, v046-b61 | pending |
