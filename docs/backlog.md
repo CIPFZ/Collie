@@ -127,7 +127,7 @@
 | 123 | v046-b58 | 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试） | v046-b53 | passed |
 | 124 | v046-b60 | `bash_deny` 分段再补三处：`)`、段首的关键字、注释（带情形） | v046-b55 | passed |
 | 125 | v046-b61 | 运行器交给 agent 的环境变量只留一份允许清单（带情形） | v046-b55, v046-b60 | passed |
-| 126 | v046-b62 | 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（带情形） | v046-b51, v046-b61 | pending |
+| 126 | v046-b62 | 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（带情形） | v046-b51, v046-b61 | passed |
 | 127 | v046-b63 | 测试补硬（三）：`follow` 的「收工」那一行不变、`notify_*` 两圈的行带时间（只改测试） | v046-b56 | pending |
 | 128 | v046-b64 | 测试补硬（四）：队列 6 条结束路上补记攒下的 `queue.paused`（只改测试） | v046-b59 | pending |
 | 129 | v046-b65 | R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（带情形） | v046-b43, v046-b55 | pending |

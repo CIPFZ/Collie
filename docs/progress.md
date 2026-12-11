@@ -2874,4 +2874,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b62 · r-20261211204225 · PASS
+
+- 时间：2026-12-11T21:09:07.582Z
+- 裁定：规则 10，模板三行改动与点名四处旧用例均按条目完成；另改的 test/runner-claude.test.ts:143 一条期望是因为该用例实际读模板（R1 的『不读模板』前提有误，实验已证实不改即失败），属条目 2 末句允许的最小改动、未改松；S1–S3 在撤除实验下均会失败。
+- 提交：`e9b6740`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1791 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b62` → exit 0，7 passed, 0 failed
+  - `test "$(grep -c '^allowed_tools = \["Read", "Glob", "Grep", "Bash", "Write", "Edit"\]$' templates/collie.toml)" = 1 && ! grep -qF "物理上无法改代码" templates/collie.toml` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48873966046
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
