@@ -1155,6 +1155,59 @@ describe('why — hand-written fixtures (SPEC 13.4)', () => {
     expect(text).toContain('turns=12 ');
     expect(text).not.toContain('到上限');
   });
+
+  // SPEC 16.32 / 16.34 (v046-b54): the test_gaps line sits directly after the
+  // reviewer line, so the gap belongs to the reviewer it came from even when
+  // the surrounding sections grow. v046-b50 pinned the line's text only.
+  it('test_gaps line follows the reviewer line (v046-b54)', () => {
+    const RUN = 'r-20261110-235000';
+    const events: Event[] = [
+      makeEvent({ run_id: RUN, event: 'run.started', batch_id: 'v99-b01' }),
+      makeEvent({
+        run_id: RUN,
+        event: 'reviewer.started',
+        batch_id: 'v99-b01',
+        head_sha: 'abc1234567890abc1234567890abc1234567890a',
+        model: 'claude-opus-4-20250514',
+        max_turns: 60,
+      }),
+      makeEvent({
+        run_id: RUN,
+        event: 'reviewer.finished',
+        batch_id: 'v99-b01',
+        exit_code: 0,
+        num_turns: 5,
+        cost_usd: 1.2,
+        duration_ms: 60000,
+      }),
+      makeEvent({
+        run_id: RUN,
+        event: 'reviewer.verdict',
+        batch_id: 'v99-b01',
+        verdict: 'PASS',
+        gaps: [],
+        test_gaps: ['S2 只断言了不报错'],
+      }),
+      makeEvent({
+        run_id: RUN,
+        event: 'run.finished',
+        batch_id: 'v99-b01',
+        ts: '2026-11-10T23:55:00Z',
+        verdict: 'PASS',
+        exit_code: 0,
+        rule: 10,
+        reason: 'ok',
+      }),
+    ];
+    writeJournal(root, RUN, events);
+    const runs = loadRuns(root);
+    const proj = projectWhy(runs, 'v99-b01');
+    expect(proj).not.toBeNull();
+    const lines = formatWhy(proj!).split('\n'); // eslint-disable-line @typescript-eslint/no-non-null-assertion -- checked above
+    const gapIndex = lines.findIndex((line) => line.startsWith('test_gaps:'));
+    expect(gapIndex).toBeGreaterThan(0);
+    expect(lines[gapIndex - 1]?.startsWith('reviewer: ')).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------

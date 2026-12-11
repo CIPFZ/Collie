@@ -1,6 +1,7 @@
 // The Claude adapter is tested against a scripted query() double: no SDK, no
 // network (CONSTRAINTS 铁律 16). The double receives the exact options Collie
 // builds, which is where the role config, abort wiring and event forwarding live.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -870,6 +871,32 @@ describe('runner-claude: tools whitelist and disallowedTools (SPEC 11.2 v03-b02)
     const { query, calls } = scripted([success()]);
     await new ClaudeRunner(config, { query }).run(opts());
     expect(calls[0]?.options).not.toHaveProperty('disallowedTools');
+  });
+
+  // SPEC 11.2 / 16.33 / 16.34 (v046-b54): the runner must not keep a second copy
+  // of the list runReviewer refuses. It imports FORBIDDEN_WRITE_TOOLS and spells
+  // neither tool name itself. Read the source text rather than the options: the
+  // options look identical either way, and the mutation item
+  // `runner-disallowed-one-definition` expands the spread into literals.
+  it('takes disallowedTools from FORBIDDEN_WRITE_TOOLS instead of its own literals (SPEC 16.33)', () => {
+    const src = readFileSync(join(import.meta.dirname, '..', 'src', 'runner', 'claude.ts'), 'utf8');
+    // An import statement (not a comment or a string) pulling the single definition in.
+    const importsForbidden = src
+      .split('\n')
+      .some(
+        (line) =>
+          /^\s*import\b/.test(line) &&
+          line.includes("'../roles/reviewer.js'") &&
+          /\bFORBIDDEN_WRITE_TOOLS\b/.test(line),
+      );
+    expect(importsForbidden).toBe(true);
+    // No literal copies outside comments (铁律 26: a comment may name the tools).
+    const code = src
+      .split('\n')
+      .filter((line) => !/^\s*\/\//.test(line))
+      .join('\n');
+    expect(code).not.toContain("'MultiEdit'");
+    expect(code).not.toContain("'NotebookEdit'");
   });
 });
 

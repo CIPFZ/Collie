@@ -49,13 +49,15 @@ export function testFilesFor(file: string): string[] {
       return ['test/gate.test.ts'];
     case 'src/evidence.ts':
       return ['test/evidence.test.ts'];
+    case 'src/runner/claude.ts':
+      return ['test/runner-claude.test.ts'];
     default:
       throw new Error(`No test mapping for ${file}`);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Mutation list — 48 items (SPEC 15.1, v045-b13: rule 4 removed; v046-b07: test/acceptance; v046-b31: CI/lint/test config; v046-b40: backlog-archive; v046-b48: gate-test-gaps)
+// Mutation list — 49 items (SPEC 15.1, v045-b13: rule 4 removed; v046-b07: test/acceptance; v046-b31: CI/lint/test config; v046-b40: backlog-archive; v046-b48: gate-test-gaps; v046-b54: runner-disallowed-one-definition)
 // ---------------------------------------------------------------------------
 
 export const MUTATIONS: MutationItem[] = [
@@ -366,6 +368,17 @@ export const MUTATIONS: MutationItem[] = [
     file: 'src/evidence.ts',
     original: "  'vitest.config.ts',\n",
     replacement: '',
+  },
+
+  // ── Runner (1) ────────────────────────────────────────────────────────
+  // SPEC 11.2 / 16.33 (v046-b54): spreading FORBIDDEN_WRITE_TOOLS and writing
+  // the same two literals must not look alike. The behaviour is identical; only
+  // the single-definition invariant distinguishes them.
+  {
+    name: 'runner-disallowed-one-definition',
+    file: 'src/runner/claude.ts',
+    original: 'const reviewerDisallowedTools: string[] = [...FORBIDDEN_WRITE_TOOLS];',
+    replacement: "const reviewerDisallowedTools: string[] = ['MultiEdit', 'NotebookEdit'];",
   },
 ];
 
