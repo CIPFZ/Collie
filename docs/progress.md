@@ -2667,4 +2667,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b50 · r-20261211065259 · PASS
+
+- 时间：2026-12-11T07:15:36.362Z
+- 裁定：规则 10，src/view.ts 在 test_gaps 非空时给 reviewer 加 testGaps 键，并在 reviewer 那一行之后加 test_gaps 行；没有时输出不变，report 通过同一个 formatWhy 跟着变。改动只在 view.ts，没有犯额外禁止，验收测试能守住 S1/S2/K1/K2。
+- 提交：`906f790`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1659 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 48 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b50` → exit 0，4 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48732468581
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
