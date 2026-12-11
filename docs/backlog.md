@@ -46,9 +46,11 @@
 > R1 签发自查（v046-b49 后，SPEC 14.46）：改某个角色工具的批次，签之前查到运行器那一层（`src/runner/claude.ts` 的 SDK 选项与 SPEC 11.2），只查角色模块与配置会漏掉运行器另外拿掉的工具。
 > R1 签发自查（v046-b51 后，SPEC 14.47）：情形里让某个角色带上它配置里没有的工具时，运行器那道检查会抛 `exceed the whitelist`——情形里要写明「配置只把该角色的白名单换成这几个」，
 > 测试 agent 照原文写会两头都抛错（b51 的 S1、K1）。写「隔离靠什么兜底」之前，对着那一条检查的正则与调用处读一遍它到底管到哪里（`bash_deny` 带行首锚点，只管写在最开头的命令，14.46 却把它写成了兜底）。
+> R1 签发自查（v046-b53 后，SPEC 14.48）：条目里点名的每一处（每一条事件、提示词里的行、任务书里的行），情形里都要有一条用例看得到它；签之前对着条目逐处数一遍（b53 的条目点名了 7 处，情形漏了 `ci.wait_timeout`，reviewer 做实验查了出来）。
+> 情形里写到「某个角色判什么」之前，对着流程想一遍那一步会不会被跳过（取证没过的运行不拉 reviewer，b53 的 S4~S6 却写了「假 reviewer 判 PASS」）。
 
 更新时间：2026-12-11
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；队列从 v046-b53 起，固定版本 `9f23032`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；队列从 v046-b54 起，固定版本 `e23d1dd`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -115,6 +117,7 @@
 | 119 | v046-b55 | `bash_deny` 对复合命令的每一段简单命令都查（带情形） | v046-b52 | pending |
 | 120 | v046-b56 | `follow` 每圈那一行带上时间（带情形） | v046-b52 | pending |
 | 121 | v046-b57 | `follow` 复用固定版本目录之前先查它完整（带情形） | v046-b56 | pending |
+| 122 | v046-b58 | 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试） | v046-b53 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -2727,3 +2730,31 @@ v046-b51 让运行器拿掉的清单与 `runReviewer` 拒绝的清单用同一�
 - 为了让测试过而删除或跳过任何测试；改写任何已有断言
 - 为了让验收命令通过而改注释或字面（铁律 26）
 - 测试里起真实的子进程、真的等待或真实网络请求；用到机器的 git 全局配置；新增依赖；在系统临时目录里留下东西
+
+## v046-b58 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试）
+
+优先级：122　依赖：v046-b53
+
+v046-b53 让 R2 把 `head_sha` 展开成 40 位再往下传，它的条目 1 点名了 7 处。reviewer 做实验查出其中一处没有测试守着：`ci.wait_timeout` 事件的 `head_sha`，把它改回原样后全量测试照样全绿（SPEC 14.48、16.35）。实现是对的，这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 3.5 里「R2 取证前先把 report 的 `head_sha` 与 `commits[]` 用 `git rev-parse` 展开成 40 位」那一段、3.6 的事件表里 `ci.wait_timeout` 那一行，与 16.35。`test/report-sha.test.ts` 加一组用例，`describe` 的标题是 `ci.wait_timeout head_sha (SPEC 3.5, v046-b58)`：假 worker 真提交并推送，汇报里 `head_sha` 写它那个代码提交的前 7 位；CI 一直回还在跑，等到超时（照 `test/exit-codes.test.ts` 的 `gives up at ci_wait_secs, journals ci.wait_timeout and treats the CI claim as unproven`：`box.ciPendingPolls` 设成 `Number.POSITIVE_INFINITY`，注入一个不真等的时钟）。
+   断言：journal 里 `ci.wait_timeout` 的 `head_sha` 是那个提交的 40 位 sha；这一次运行确实走到了超时那条路——退出码 10、结论 FIX、没有 `reviewer.started`。把 `src/run.ts` 里 `ci.wait_timeout` 的 `head_sha` 改回 `report.head_sha`，这条用例必须失败。
+2. 只加不改：不改任何已有断言，不动别的文件。R1 查过：`test/exit-codes.test.ts` 那一条只断言 `waited_secs` 与 `last_state`，不看 `head_sha`；没有别的用例断言 `ci.wait_timeout` 的 `head_sha`。
+
+本批次只改 `test/report-sha.test.ts`。`src/` 下一个文件都不改；`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这个测试文件通过 | `npm test -- test/report-sha.test.ts` | exit 0 |
+| 新的一组用例在 | `grep -qF "ci.wait_timeout head_sha (SPEC 3.5, v046-b58)" test/report-sha.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；改 `test/report-sha.test.ts` 之外的文件
+- 改写或删去任何已有断言；把新用例写成永远通过的
+- 新增依赖
