@@ -2,6 +2,9 @@
 
 ## 做了什么
 
+**第 2 次运行（attempt 2）：** 上一轮判 BLOCK，原因是规则 1「verdict unparseable: reviewer returned no final text」，是 reviewer 没有返回最终文本，和代码无关。本轮核实了 `bffbbe0` 已经推上远端（`git branch -r --contains bffbbe0` 输出 origin/main），代码、测试都没有改，只重跑了验证、重写了这份汇报。下面是上一轮的说明，原样保留。
+
+
 条目 1：新建 `test/queue-deferred-pause.test.ts`，`describe` 标题为 `queue end paths flush deferred test_gaps pauses (SPEC 16.36, v046-b64)`。只加了这个测试文件，没改 `src/`，也没动任何已有测试。
 
 搭法照 `test/acceptance/v046-b59/new.test.ts`：backlog 里有两个互不依赖的 pending 批次 A（v99-x01）和 B（v99-x02）。A 由诚实 worker 推送，reviewer 判 PASS，只带 `test_gaps`。之后由 B 走 6 条结束路，每条一个用例：
@@ -23,6 +26,10 @@
 为确认这些用例不是永远通过，我临时把 `src/run.ts` 里 `finishQueue` 的补记循环改成空循环，6 条全部变红；之后已用 `git checkout src/run.ts` 还原，这一改动没有提交。
 
 ## 测试结果
+
+本轮（attempt 2）在 `bffbbe0` 之上重跑的结果，与上一轮一致：lint exit 0；typecheck exit 0；`npm test` Test Files 119 passed (119)，Tests 1805 passed (1805)；`npm test -- test/queue-deferred-pause.test.ts` Tests 6 passed (6)；验收第 5 条 grep exit 0；`npm run test:mutation` 末行 `mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0`。
+
+上一轮的记录：
 
 - `npx vitest run test/queue-deferred-pause.test.ts`：Test Files 1 passed，Tests 6 passed (6)
 - `npm run lint`：通过。第一次跑时报了一条 `no-irregular-whitespace`（全角空格），已改成 `\u3000` 转义。
