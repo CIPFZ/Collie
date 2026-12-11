@@ -25,7 +25,7 @@
 ## 测试结果
 
 - `npx vitest run test/queue-deferred-pause.test.ts`：Test Files 1 passed，Tests 6 passed (6)
-- `npm run lint`：通过。第一次跑时报了一条 `no-irregular-whitespace`（全角空格），已改成 `　` 转义。
+- `npm run lint`：通过。第一次跑时报了一条 `no-irregular-whitespace`（全角空格），已改成 `\u3000` 转义。
 - `npm run typecheck`：通过
 - `npm test`：Test Files 119 passed (119)，Tests 1805 passed (1805)
 - `npm run test:mutation`：`mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0`
