@@ -9,14 +9,14 @@ repo = "{{repo}}"
 
 [agent.worker]
 # SPEC 3.1
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 200
 permission_mode = "bypassPermissions"   # SPEC 3.1 v0.1 裁定：无人值守下询问即卡死
 
 [agent.reviewer]
 # SPEC 3.1：无 Write/Edit，物理上无法改代码（ROLES 2 R4、铁律 6）
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Glob", "Grep", "Bash"]
 max_turns = 60
 permission_mode = "bypassPermissions"   # SPEC 3.1；白名单仍无 Write/Edit
@@ -24,7 +24,7 @@ bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pi
 
 [agent.tester]
 # SPEC 16.10：测试 agent；有写工具，git 写操作被拦（和 reviewer 同一套 bash_deny）
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 100
 permission_mode = "bypassPermissions"

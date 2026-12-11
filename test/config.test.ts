@@ -16,20 +16,20 @@ name = "test-project"
 repo = "https://github.com/test-org/test-project"
 
 [agent.worker]
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 200
 permission_mode = "bypassPermissions"
 
 [agent.reviewer]
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Glob", "Grep", "Bash"]
 max_turns = 60
 permission_mode = "bypassPermissions"
 bash_deny = ["^\\\\s*git\\\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
 
 [agent.tester]
-model = "claude-opus-4-6"
+model = "claude-opus-5-5"
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 100
 permission_mode = "bypassPermissions"
@@ -97,7 +97,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
 
   it('has the worker agent of SPEC 3.1', () => {
     expect(config.agent.worker).toEqual({
-      model: 'claude-opus-4-6',
+      model: 'claude-opus-5-5',
       allowed_tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
       max_turns: 200,
       permission_mode: 'bypassPermissions',
@@ -106,7 +106,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
 
   it('has the reviewer agent of SPEC 3.1, without Write/Edit', () => {
     expect(config.agent.reviewer).toEqual({
-      model: 'claude-opus-4-6',
+      model: 'claude-opus-5-5',
       allowed_tools: ['Read', 'Glob', 'Grep', 'Bash'],
       max_turns: 60,
       permission_mode: 'bypassPermissions',
@@ -148,7 +148,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
 
   it('has the tester agent of SPEC 16.10', () => {
     expect(config.agent.tester).toEqual({
-      model: 'claude-opus-4-6',
+      model: 'claude-opus-5-5',
       allowed_tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
       max_turns: 100,
       permission_mode: 'bypassPermissions',
@@ -256,8 +256,8 @@ describe('config: validation errors carry field paths', () => {
     const parsed = parseConfig(text, 'inline.toml');
     expect(parsed.agent.tester).toBeUndefined();
     // worker and reviewer still parse fine
-    expect(parsed.agent.worker.model).toBe('claude-opus-4-6');
-    expect(parsed.agent.reviewer.model).toBe('claude-opus-4-6');
+    expect(parsed.agent.worker.model).toBe('claude-opus-5-5');
+    expect(parsed.agent.reviewer.model).toBe('claude-opus-5-5');
   });
 
   it('reports every issue at once, not only the first', () => {
