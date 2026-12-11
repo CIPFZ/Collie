@@ -23,7 +23,7 @@ permission_mode = "bypassPermissions"
 
 [agent.reviewer]
 model = "claude-opus-5-5"
-allowed_tools = ["Read", "Glob", "Grep", "Bash"]
+allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]
 max_turns = 60
 permission_mode = "bypassPermissions"
 bash_deny = ["^\\\\s*git\\\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
@@ -104,10 +104,10 @@ describe('config: template config (SPEC 3.1 values)', () => {
     });
   });
 
-  it('has the reviewer agent of SPEC 3.1, without Write/Edit', () => {
+  it('has the reviewer agent of SPEC 3.1, with Write/Edit for scratch experiments', () => {
     expect(config.agent.reviewer).toEqual({
       model: 'claude-opus-5-5',
-      allowed_tools: ['Read', 'Glob', 'Grep', 'Bash'],
+      allowed_tools: ['Read', 'Glob', 'Grep', 'Bash', 'Write', 'Edit'],
       max_turns: 60,
       permission_mode: 'bypassPermissions',
       bash_deny: [

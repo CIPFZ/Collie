@@ -15,11 +15,11 @@ max_turns = 200
 permission_mode = "bypassPermissions"   # SPEC 3.1 v0.1 裁定：无人值守下询问即卡死
 
 [agent.reviewer]
-# SPEC 3.1：无 Write/Edit，物理上无法改代码（ROLES 2 R4、铁律 6）
+# SPEC 3.1、16.24：reviewer 只在用完即删的临时工作目录里写临时实验，不进仓库；MultiEdit、NotebookEdit 由运行器拿掉（SPEC 11.2）
 model = "claude-opus-5-5"
-allowed_tools = ["Read", "Glob", "Grep", "Bash"]
+allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]
 max_turns = 60
-permission_mode = "bypassPermissions"   # SPEC 3.1；白名单仍无 Write/Edit
+permission_mode = "bypassPermissions"   # SPEC 3.1
 bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)", "^\\s*gh\\s"]   # SPEC 3.1 / 11.2；reviewer 的 Bash 命令级黑名单（正则）
 
 [agent.tester]

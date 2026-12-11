@@ -19,7 +19,7 @@ const FENCE = '```';
 const REVIEWER_INIT_EVENT = {
   type: 'system',
   subtype: 'init',
-  tools: ['Read', 'Glob', 'Grep', 'Bash'],
+  tools: ['Read', 'Glob', 'Grep', 'Bash', 'Write', 'Edit'],
 };
 
 /** Builds a multi-batch backlog with a single pending batch. */

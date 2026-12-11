@@ -260,13 +260,17 @@ describe('cli: audit reviewer tool whitelist (SPEC 11.2 v03-b02)', () => {
 
   it('exit 1 when init tools do not match reviewer whitelist', async () => {
     writeStream([
-      { type: 'system', subtype: 'init', tools: ['Read', 'Glob', 'Grep', 'Bash', 'Write'] },
+      {
+        type: 'system',
+        subtype: 'init',
+        tools: ['Read', 'Glob', 'Grep', 'Bash', 'Write', 'Edit', 'WebFetch'],
+      },
       { type: 'result', subtype: 'success' },
     ]);
     expect(await box.cli(['audit', RUN_ID], undefined)).toBe(AUDIT_EXIT.MISMATCH);
     const output = box.output.join('');
     expect(output).toContain('mismatch');
-    expect(output).toContain('extra: Write');
+    expect(output).toContain('extra: WebFetch');
   });
 
   it('exit 2 when reviewer.stream.ndjson is missing', async () => {

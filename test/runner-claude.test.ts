@@ -140,7 +140,7 @@ describe('runner-claude: options built from the role config', () => {
     expect(calls[0]?.options).toMatchObject({
       model: config.agent.reviewer.model,
       maxTurns: config.agent.reviewer.max_turns,
-      allowedTools: ['Read', 'Glob', 'Grep', 'Bash'],
+      allowedTools: ['Read', 'Glob', 'Grep', 'Bash', 'Write', 'Edit'],
     });
   });
 

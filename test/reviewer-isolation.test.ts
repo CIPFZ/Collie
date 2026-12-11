@@ -124,10 +124,17 @@ describe('reviewer-isolation: what the reviewer actually receives', () => {
 });
 
 describe('reviewer-isolation: no write capability', () => {
-  it('runs with the configured reviewer whitelist, which has no write tools', async () => {
+  it('runs with the configured reviewer whitelist', async () => {
     const runner = new FakeRunner([{ result: { exitCode: 0 } }]);
     await runReviewer(runner, config, input, root);
-    expect(runner.calls[0]?.allowedTools).toEqual(['Read', 'Glob', 'Grep', 'Bash']);
+    expect(runner.calls[0]?.allowedTools).toEqual([
+      'Read',
+      'Glob',
+      'Grep',
+      'Bash',
+      'Write',
+      'Edit',
+    ]);
   });
 
   it.each(['MultiEdit', 'NotebookEdit'])(
