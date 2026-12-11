@@ -2736,4 +2736,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b54 · r-20261211114413 · PASS
+
+- 时间：2026-12-11T12:09:55.717Z
+- 裁定：规则 10，三个条目都只是新增，原文、映射、项数注释都照 task 写；两次撤一次的实验里，新用例都在 task 点名的那种改坏方式下失败，没有改动已有断言和变异项。
+- 提交：`0b65c95`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1690 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npx tsx scripts/mutation.ts --list | grep -qx runner-disallowed-one-definition` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48776957826
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0（stalled）
 <!-- collie:runs:end -->
