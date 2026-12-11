@@ -338,16 +338,33 @@ function extractSessionId(message: unknown): string | undefined {
 }
 
 /**
- * SPEC 16.34 (v046-b55): split a Bash command into simple commands for bash_deny.
- * Unquoted `;`, `&` (so `&&` too), `|` (so `||` too), `(` and newline separate
- * segments; anything inside single or double quotes does not. A backslash escapes
- * the next character outside quotes and inside double quotes; inside single
- * quotes it is literal, as in bash. Each segment has its leading whitespace removed.
+ * SPEC 16.37 (v046-b60): reserved words and prefixes stripped from the start of a
+ * segment before matching, when followed by whitespace; they may repeat.
+ */
+const LEADING_KEYWORDS = /^(?:(?:if|then|elif|else|while|until|do|time|exec|\{|!)\s+)+/;
+
+/**
+ * SPEC 16.34 (v046-b55), 16.37 (v046-b60): split a Bash command into simple
+ * commands for bash_deny. Unquoted `;`, `&` (so `&&` too), `|` (so `||` too), `(`,
+ * `)` and newline separate segments; anything inside single or double quotes does
+ * not. A backslash escapes the next character outside quotes and inside double
+ * quotes; inside single quotes it is literal, as in bash. An unquoted `#` at the
+ * start of a segment or after unquoted whitespace starts a comment that runs to the
+ * end of the line (quotes and separators inside it are ignored; the newline still
+ * separates). Each segment has its leading whitespace and leading keywords
+ * (`if`, `then`, `do`, `{`, `!`, …) removed.
  */
 export function splitSimpleCommands(command: string): string[] {
   const segments: string[] = [];
   let current = '';
   let quote: "'" | '"' | null = null;
+  // True at a segment start or right after unquoted, unescaped whitespace.
+  let wordStart = true;
+  const finish = (): void => {
+    segments.push(current.trimStart().replace(LEADING_KEYWORDS, ''));
+    current = '';
+    wordStart = true;
+  };
   for (let i = 0; i < command.length; i++) {
     const ch = command.charAt(i);
     if (quote === "'") {
@@ -358,6 +375,7 @@ export function splitSimpleCommands(command: string): string[] {
     if (ch === '\\' && i + 1 < command.length) {
       current += ch + command.charAt(i + 1);
       i++;
+      wordStart = false;
       continue;
     }
     if (quote === '"') {
@@ -368,16 +386,23 @@ export function splitSimpleCommands(command: string): string[] {
     if (ch === "'" || ch === '"') {
       quote = ch;
       current += ch;
+      wordStart = false;
       continue;
     }
-    if (ch === ';' || ch === '&' || ch === '|' || ch === '(' || ch === '\n') {
-      segments.push(current.trimStart());
-      current = '';
+    if (ch === '#' && wordStart) {
+      const newline = command.indexOf('\n', i);
+      if (newline === -1) break;
+      i = newline - 1;
+      continue;
+    }
+    if (ch === ';' || ch === '&' || ch === '|' || ch === '(' || ch === ')' || ch === '\n') {
+      finish();
       continue;
     }
     current += ch;
+    wordStart = /\s/.test(ch);
   }
-  segments.push(current.trimStart());
+  finish();
   return segments;
 }
 

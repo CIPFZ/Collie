@@ -12,6 +12,7 @@ import {
   type ClaudeQueryParams,
   type HookInput,
   type SpawnOptions,
+  splitSimpleCommands,
 } from '../src/runner/claude.js';
 import type { RunHandle, RunOptions } from '../src/runner/index.js';
 import { templateConfig } from './support/template-config.js';
@@ -1688,5 +1689,32 @@ describe('runner: api_error stop reason', () => {
     const result = await new ClaudeRunner(config, { query }).run(opts());
     expect(result.exitCode).toBe(1);
     expect(result.stopReason).toBe('error');
+  });
+});
+
+describe('runner-claude: splitSimpleCommands (SPEC 16.37 v046-b60)', () => {
+  it('treats an unquoted ) as a separator but not a quoted one', () => {
+    expect(splitSimpleCommands('(git stash)')).toEqual(['', 'git stash', '']);
+    expect(splitSimpleCommands('echo ")" x')).toEqual(['echo ")" x']);
+  });
+
+  it('strips repeated leading keywords followed by whitespace', () => {
+    expect(splitSimpleCommands('if ! git push')).toEqual(['git push']);
+    expect(splitSimpleCommands('{ time exec git push')).toEqual(['git push']);
+    expect(splitSimpleCommands('done')).toEqual(['done']);
+    expect(splitSimpleCommands('timeout 5 git push')).toEqual(['timeout 5 git push']);
+    expect(splitSimpleCommands('echo if git')).toEqual(['echo if git']);
+  });
+
+  it('drops a comment to the end of its line, keeping the newline as a separator', () => {
+    expect(splitSimpleCommands("# don't ; x\ngit push")).toEqual(['', 'git push']);
+    expect(splitSimpleCommands('echo hi # ; git push')).toEqual(['echo hi ']);
+    expect(splitSimpleCommands('a;# x')).toEqual(['a', '']);
+  });
+
+  it('does not treat # as a comment after a non-blank, escaped blank or inside quotes', () => {
+    expect(splitSimpleCommands('echo a# ; git push')).toEqual(['echo a# ', 'git push']);
+    expect(splitSimpleCommands('echo \\ # ; git push')).toEqual(['echo \\ # ', 'git push']);
+    expect(splitSimpleCommands('echo " #" ; git push')).toEqual(['echo " #" ', 'git push']);
   });
 });
