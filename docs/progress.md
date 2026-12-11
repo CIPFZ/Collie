@@ -2719,4 +2719,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b53 · r-20261211102059 · PASS
+
+- 时间：2026-12-11T10:48:53.768Z
+- 裁定：规则 10，条目 1 要求的 7 处都换成了第 3 步 rev-parse 得到的 40 位 sha；三步校验、报错文字、rule9 判定都没动，worker 只改了 src/run.ts。逐处撤掉实验确认 S1–S6 能守住各自的行为，只有 ci.wait_timeout 一处没有测试守着，已记入 test_gaps。
+- 提交：`a5687a9`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1686 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 48 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b53` → exit 0，10 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48765226467
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
