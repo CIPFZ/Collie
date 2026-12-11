@@ -4,15 +4,19 @@
 // so tests never touch the network or real timers.
 import {
   existsSync,
+  lstatSync,
   readFileSync,
   writeFileSync,
   mkdirSync,
   readdirSync,
+  rmdirSync,
+  rmSync,
   symlinkSync,
+  unlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { git, isAncestor, push } from './git.js';
+import { git, isAncestor, push, revParse } from './git.js';
 import { parseNext, decide, type FollowState, type DecideAction } from './handoff.js';
 import { notify as realNotify, type NotifyFetch } from './notify.js';
 import { loadConfig } from './config.js';
@@ -167,9 +171,51 @@ function projectName(root: string): string {
 }
 
 /**
+ * SPEC 16.34 (v046-b57): an existing pinned dir may be reused only when it is
+ * intact — `rev-parse HEAD` is the pinned commit and no tracked file is
+ * deleted or modified. Untracked entries (the node_modules symlink, stray
+ * files) do not count, hence `--untracked-files=no`.
+ */
+async function isPinnedDirIntact(pinnedDir: string, pinnedFullSha: string): Promise<boolean> {
+  try {
+    const head = (await git(pinnedDir, ['rev-parse', 'HEAD'])).trim();
+    if (head !== pinnedFullSha) return false;
+  } catch {
+    // Not a git worktree any more (e.g. its `.git` file was removed)
+    return false;
+  }
+  try {
+    const status = await git(pinnedDir, ['status', '--porcelain', '--untracked-files=no']);
+    return status.trim() === '';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * SPEC 16.34: delete the pinned dir itself and nothing else. A symlinked
+ * entry (node_modules) is unlinked — the directory it points at is left alone.
+ */
+function removePinnedDir(pinnedDir: string): void {
+  const stats = lstatSync(pinnedDir);
+  if (!stats.isDirectory()) {
+    unlinkSync(pinnedDir);
+    return;
+  }
+  for (const entry of readdirSync(pinnedDir, { withFileTypes: true })) {
+    const child = join(pinnedDir, entry.name);
+    if (entry.isSymbolicLink()) unlinkSync(child);
+    else rmSync(child, { recursive: true, force: true });
+  }
+  rmdirSync(pinnedDir);
+}
+
+/**
  * SPEC 14.4 step 2 / 14.9 item 6: prepare pinned R2 directory.
  * Directory is `<parentDir>/collie-r2-<project>-<sha12>`.
- * If it already exists, reuse it. Otherwise `git worktree add --detach`.
+ * If it already exists and is intact (SPEC 16.34), reuse it. A dir that is
+ * not intact is deleted, pruned from the worktree list, and rebuilt.
+ * Otherwise `git worktree add --detach`.
  * If the pinned sha's package-lock.json matches HEAD's, symlink node_modules.
  * parentDir defaults to os.tmpdir() but can be injected (SPEC 14.9 item 6).
  */
@@ -184,7 +230,20 @@ async function preparePinnedR2(
   const dirName = `collie-r2-${name}-${shaPrefix}`;
   const pinnedDir = join(parentDir, dirName);
 
-  if (existsSync(pinnedDir)) return pinnedDir;
+  if (existsSync(pinnedDir)) {
+    // `固定版本` may be written short (7 chars): resolve it in the main repo
+    // so the comparison is against the 40-char sha (SPEC 16.34).
+    let pinnedFullSha = pinnedSha;
+    try {
+      pinnedFullSha = await revParse(root, pinnedSha);
+    } catch {
+      // Unresolvable here also fails `git worktree add` below; keep as given.
+    }
+    if (await isPinnedDirIntact(pinnedDir, pinnedFullSha)) return pinnedDir;
+    // SPEC 16.34: broken pinned dir → delete only this path, prune, rebuild
+    removePinnedDir(pinnedDir);
+    await git(root, ['worktree', 'prune']);
+  }
 
   // Create worktree
   await git(root, ['worktree', 'add', '--detach', '--quiet', pinnedDir, pinnedSha]);
