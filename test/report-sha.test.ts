@@ -499,3 +499,116 @@ describe('report sha validation (SPEC 13.17 / 13.21)', () => {
     expect(escalated).toHaveLength(1);
   });
 });
+
+// -----------------------------------------------------------------------
+// SPEC 3.5 / 16.34 / 16.35 (v046-b58): `ci.wait_timeout` carries the 40-char sha,
+// not the short one the report wrote. These cases guard the v046-b53 fix in
+// src/run.ts: writing `report.head_sha` back there must make them fail.
+// -----------------------------------------------------------------------
+
+describe('ci.wait_timeout head_sha (SPEC 3.5, v046-b58)', () => {
+  let box: Sandbox;
+
+  beforeEach(async () => {
+    box = await Sandbox.create();
+  });
+
+  afterEach(() => {
+    box.dispose();
+  });
+
+  const SHA40 = /^[0-9a-f]{40}$/;
+
+  /** Advances instantly: R2's wait costs no real time here (cf. test/exit-codes.test.ts). */
+  function instantClock(): { now: () => number; sleep: (ms: number) => Promise<void> } {
+    let t = 0;
+    return {
+      now: () => t,
+      sleep: (ms) => {
+        t += ms;
+        return Promise.resolve();
+      },
+    };
+  }
+
+  /**
+   * A worker that really commits code and tests, pushes, and writes a report whose
+   * head_sha is whatever `headAs` makes of the code commit it just created.
+   */
+  function sceneWithHead(headAs: (head: string) => string): FakeScene {
+    return {
+      expectRole: 'worker',
+      effect: async ({ cwd }: FakeSceneContext) => {
+        box.write('feature.txt', 'feature\n', cwd);
+        box.write('tests/t000.sh', 'exit 0\n', cwd);
+        box.write('tests/t001.sh', 'exit 0\n', cwd);
+        const head = await box.commitAll('feat: add feature with tests', cwd);
+        const report: Report = {
+          schema_version: 1,
+          batch_id: BATCH,
+          head_sha: headAs(head),
+          claims: { commits: [head], ...honestClaims(2) },
+          open_questions: [],
+        };
+        box.write(
+          `.collie/batches/${BATCH}/report.md`,
+          `# 批次 ${BATCH} 汇报\n\n## 做了什么\n完成。\n\n## 测试结果\n见 claims。\n\n## 偏离或疑问\n无\n\n## 下一步建议\n无\n\n${FENCE}json\n${JSON.stringify(report, null, 2)}\n${FENCE}\n`,
+          cwd,
+        );
+        await box.commitAll(`report(collie): ${BATCH}`, cwd);
+        await git(cwd, ['push', '-q', 'origin', 'main']);
+      },
+      result: { exitCode: 0 },
+    };
+  }
+
+  /** One run with CI pending forever; returns the code commit's 40-char sha. */
+  async function runUntilCiTimeout(headAs: (head: string) => string): Promise<string> {
+    box.ciPendingPolls = Number.POSITIVE_INFINITY;
+    let codeSha = '';
+    const runner = new FakeRunner([
+      sceneWithHead((head) => {
+        codeSha = head;
+        return headAs(head);
+      }),
+    ]);
+    // Exit 10 = the CI claim stayed unproven, so the run is FIX, not PASS.
+    expect(await box.run(runner, { clock: instantClock() })).toBe(EXIT_CODES.FIX);
+    expect(codeSha).toMatch(SHA40);
+    return codeSha;
+  }
+
+  it('journals the 40-char sha when the report wrote a 7-char head_sha', async () => {
+    let written = '';
+    const codeSha = await runUntilCiTimeout((head) => {
+      written = head.slice(0, 7);
+      return written;
+    });
+
+    // The report really carried a short sha, and it names the worker's code commit.
+    expect(written).toHaveLength(7);
+    expect(codeSha.startsWith(written)).toBe(true);
+
+    const events = box.events();
+    const timedOut = events.find((e) => e.event === 'ci.wait_timeout');
+    expect(timedOut).toBeDefined();
+    // SPEC 3.5 / 16.34: the journal carries the expanded sha, not report.head_sha.
+    expect(timedOut?.head_sha).toBe(codeSha);
+    expect(timedOut?.head_sha).toMatch(SHA40);
+    expect(timedOut?.last_state).toBe('pending');
+
+    // The run went down the timeout path, not some other early exit.
+    expect(events.some((e) => e.event === 'ci.resolved')).toBe(false);
+    expect(events.filter((e) => e.event === 'reviewer.started')).toHaveLength(0);
+    const finished = events.findLast((e) => e.event === 'run.finished');
+    expect(finished?.verdict).toBe('FIX');
+    expect(finished?.exit_code).toBe(10);
+  });
+
+  it('journals the same 40-char sha when the report already wrote 40 chars (control)', async () => {
+    const codeSha = await runUntilCiTimeout((head) => head);
+
+    const timedOut = box.events().find((e) => e.event === 'ci.wait_timeout');
+    expect(timedOut?.head_sha).toBe(codeSha);
+  });
+});
