@@ -2787,4 +2787,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b56 · r-20261211143040 · PASS
+
+- 时间：2026-12-11T14:58:17.234Z
+- 裁定：规则 10，条目 1 的单点改动在 src/follow.ts:869，时间来自本圈注入的 now 并以 toISOString 输出，dryRun/超时/收工/结果行四处均未动；条目 2 与额外禁止均满足，不变量无改动、已有断言无改写。七个实验里五个被验收测试抓住，只有「收工行不变」这一点没有测试守着，按手册写进 test_gaps，不影响 PASS。
+- 提交：`0420d90`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1721 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b56` → exit 0，5 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48805250051
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
