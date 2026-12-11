@@ -106,7 +106,7 @@
 | 112 | v046-b48 | reviewer 的结论多一栏 test_gaps：通过但有测试缺口时队列停下（需求审查第 2b 批，带情形） | v046-b46 | passed |
 | 113 | v046-b49 | reviewer 能在自己的工作目录里写临时实验，结束后 R2 查主工作区（需求审查第 3 批，带情形） | v046-b48 | blocked |
 | 114 | v046-b50 | why 显示 reviewer 的 test_gaps（带情形） | v046-b48 | passed |
-| 115 | v046-b51 | 真实运行器对 reviewer 只拿掉 MultiEdit、NotebookEdit；补 v046-b49 的测试缺口（带情形） | v046-b48 | pending |
+| 115 | v046-b51 | 真实运行器对 reviewer 只拿掉 MultiEdit、NotebookEdit；补 v046-b49 的测试缺口（带情形） | v046-b48 | passed |
 | 116 | v046-b52 | 模板配置的模型改成 claude-opus-5-5 | v046-b48 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
