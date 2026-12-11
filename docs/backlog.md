@@ -132,7 +132,7 @@
 | 125 | v046-b61 | 运行器交给 agent 的环境变量只留一份允许清单（带情形） | v046-b55, v046-b60 | passed |
 | 126 | v046-b62 | 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（带情形） | v046-b51, v046-b61 | passed |
 | 127 | v046-b63 | 测试补硬（三）：`follow` 的「收工」那一行不变、`notify_*` 两圈的行带时间（只改测试） | v046-b56 | passed |
-| 128 | v046-b64 | 测试补硬（四）：队列 6 条结束路上补记攒下的 `queue.paused`（只改测试） | v046-b59 | pending |
+| 128 | v046-b64 | 测试补硬（四）：队列 6 条结束路上补记攒下的 `queue.paused`（只改测试） | v046-b59 | blocked |
 | 129 | v046-b65 | R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（带情形） | v046-b43, v046-b55 | pending |
 | 130 | v046-b66 | 测试补硬（五）：固定版本目录的三处（只改测试） | v046-b57 | pending |
 | 131 | v046-b67 | 测试补硬（六）：`bash_deny` 分段的三处（只改测试） | v046-b60 | pending |
