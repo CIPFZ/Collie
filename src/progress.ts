@@ -24,6 +24,11 @@ export interface ProgressEntry {
   workerExitCode?: number;
   /** SPEC 11.7: worker's stop reason, when available. */
   workerStopReason?: string;
+  /**
+   * SPEC 16.41: true when the reviewer was never started (pre-arbitration failed,
+   * journal has `reviewer.skipped`). Absent means the reviewer ran.
+   */
+  reviewerSkipped?: boolean;
 }
 
 export class ProgressError extends Error {
@@ -43,7 +48,9 @@ export function renderEntry(entry: ProgressEntry): string {
   const verdict =
     decision.original === null || !decision.downgraded
       ? decision.final
-      : `${decision.final}（reviewer 原判 ${decision.original}，规则 ${String(decision.rule)} 降级）`;
+      : entry.reviewerSkipped === true
+        ? `${decision.final}（reviewer 未跑，规则 ${String(decision.rule)} 降级）`
+        : `${decision.final}（reviewer 原判 ${decision.original}，规则 ${String(decision.rule)} 降级）`;
   const failed = evidence.verify_results.filter((r) => r.exit_code !== 0).length;
   const lines = [
     `### ${entry.batchId} · ${entry.runId} · ${verdict}`,

@@ -176,6 +176,27 @@ export interface RunOutcome {
   auditResult?: 'match' | 'mismatch' | 'no_init';
 }
 
+/**
+ * SPEC 3.6 / 16.41: a tool.denied event emitted by the runner's PreToolUse hook
+ * (worker, tester or reviewer) is recorded in the journal for the audit trail.
+ * Other events are ignored here.
+ */
+function recordToolDenied(rec: Recorder, event: unknown): void {
+  if (
+    typeof event === 'object' &&
+    event !== null &&
+    (event as Record<string, unknown>).event === 'tool.denied'
+  ) {
+    const e = event as Record<string, unknown>;
+    rec.record('tool.denied', {
+      role: typeof e.role === 'string' ? e.role : 'unknown',
+      tool: typeof e.tool === 'string' ? e.tool : 'unknown',
+      command: typeof e.command === 'string' ? e.command : '',
+      pattern: typeof e.pattern === 'string' ? e.pattern : '',
+    });
+  }
+}
+
 class Recorder {
   constructor(
     private readonly journal: Journal,
@@ -1602,6 +1623,8 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
           signal: testerAbort,
           onTesterEvent: (_attempt, event) => {
             appendStream(root, runId, event, TESTER_STREAM_FILE_NAME);
+            // SPEC 16.41: the tester's tool.denied goes into the journal too.
+            recordToolDenied(rec, event);
           },
           ...(redact.length > 0 ? { redact } : {}),
         });
@@ -1833,19 +1856,7 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       monitor.onEvent();
       // SPEC 3.6: tool.denied events emitted by the runner's PreToolUse hook
       // go into the journal for the audit trail (v03-b03-fix2).
-      if (
-        typeof event === 'object' &&
-        event !== null &&
-        (event as Record<string, unknown>).event === 'tool.denied'
-      ) {
-        const e = event as Record<string, unknown>;
-        rec.record('tool.denied', {
-          role: typeof e.role === 'string' ? e.role : 'unknown',
-          tool: typeof e.tool === 'string' ? e.tool : 'unknown',
-          command: typeof e.command === 'string' ? e.command : '',
-          pattern: typeof e.pattern === 'string' ? e.pattern : '',
-        });
-      }
+      recordToolDenied(rec, event);
     };
     const onStarted = (handle: RunHandle): void => {
       workerHandle = handle;
@@ -2281,6 +2292,8 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       // SPEC 12.1: reviewer event stream falls to reviewer.stream.ndjson with redaction.
       const reviewerOnEvent = (event: unknown): void => {
         appendStream(root, runId, event, REVIEWER_STREAM_FILE_NAME);
+        // SPEC 16.41: the reviewer's tool.denied goes into the journal too.
+        recordToolDenied(rec, event);
       };
       try {
         const reviewer = await runReviewer(
@@ -2558,6 +2571,8 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
       evidence: collected.evidence,
       workerExitCode,
       workerStopReason,
+      // SPEC 16.41: title says "reviewer 未跑" when the reviewer was skipped.
+      ...(reviewerSkipped ? { reviewerSkipped: true } : {}),
     });
     // R2 commits its envelopes only after the worker has exited (CONSTRAINTS 铁律 19).
     const envelopes = [relative(root, progressPath)];
