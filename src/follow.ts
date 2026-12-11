@@ -865,7 +865,8 @@ export async function follow(opts: FollowOpts): Promise<number> {
     }
 
     // SPEC 16.30: print action each round
-    out(`follow: action=${action.action}\n`);
+    // SPEC 16.34: the line carries the injected clock of this cycle, as UTC ISO
+    out(`follow: action=${action.action} at=${new Date(nowFn()).toISOString()}\n`);
 
     // Execute action
     switch (action.action) {
