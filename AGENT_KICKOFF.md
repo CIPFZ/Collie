@@ -247,6 +247,9 @@ v0.1 已完成并验证；从 v0.2 起 Collie 用自己开发自己。你不写 
   两步都不要把 token 打印出来：`test -s ~/.config/collie/github-token`；
   `curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $(cat ~/.config/collie/github-token)" "https://api.github.com/repos/CIPFZ/Collie/actions/runs?per_page=1"` 应输出 200。
   任一步不对就停下报告，不开跑。v04-b06 生效后 `collie smoke` 会自己查（SPEC 13.9）。
+- **在别的 agent 会话里起 `follow`，它拉起的 agent 会继承那个会话的环境变量。** 2026-12-11 在一台新机器上第一次这样跑：agent 的初始化消息里带着那个会话所属工具的 18 个 skill、
+  5 个 agent、3 个插件和一个自动记忆目录（都没有被用到；工具白名单里没有 Skill、Agent 这些工具）。要不要在起 `follow` 时把 `CLAUDE_CODE_PLUGIN_DIRS` 这类变量清掉，
+  等所有者定（`docs/decisions/OPEN.md` 的 D17，SPEC 14.47）；定了再改这里。
 
 ## 第一步
 

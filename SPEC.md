@@ -120,7 +120,7 @@ permission_mode = "bypassPermissions"   # v0.1 裁定，见下
 
 [agent.reviewer]
 model = "claude-opus-5-5"
-allowed_tools = ["Read", "Glob", "Grep", "Bash"]   # 无 Write/Edit：物理上无法改代码
+allowed_tools = ["Read", "Glob", "Grep", "Bash"]   # 模板的缺省值：没有 Write/Edit。本项目配置里加了 Write、Edit，让 reviewer 在临时工作目录里写实验（所有者 2026-11-24 同意，16.24、16.32；14.47）；缺省值要不要跟着加是 D16
 max_turns = 60
 permission_mode = "bypassPermissions"
 bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)", "^\\s*gh\\s"]
@@ -163,6 +163,8 @@ v04-b06 之前的实现把它当作未配置，悄悄退回匿名查询。
 而是：`allowed_tools` 白名单（reviewer 物理上无 Write/Edit）、reviewer 在只含 head_sha 的 worktree 里运行、
 `max_turns` 与 `wallclock_secs` 硬顶、铁律 19 的受保护文件由 R2 事后取证（规则 2）。
 细粒度门控（hook / 容器）是 v1.0 的议题，不在这里补。
+（2026-12-11 补：reviewer 现在可以有 `Write`、`Edit`，给不给由配置的白名单决定（14.46）；「物理上无 Write/Edit」不再是围栏。
+换成：它只在用完即删的临时副本里工作，R2 的取证在它之前做完，它结束之后 R2 查主工作区（11.2、16.32、14.47）。）
 
 ### 3.2 批次（Batch）
 
@@ -717,6 +719,9 @@ interface RunResult {
   `hooks.PreToolUse`（matcher `Bash`），命令匹配 `[agent.reviewer].bash_deny` 任一正则即返回
   `{ hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason }`，并在事件流记一条 `tool.denied`
   （字段 role / tool / command / pattern）。`bypassPermissions` 不影响 hooks。黑名单来自配置，runner 不内置。
+  v046-b55 起（16.34）：复合命令先按没有被引号包住的 `;`、`&&`、`||`、`|`、`&`、`(` 和换行分成几段，**每一段**各匹配一次；
+  此前只拿整条命令的开头去匹配，`cd x && git push`、`npm test; git commit` 拦不住（14.47）。
+  黑名单只防误用，不是安全边界：`git -c … commit`、`bash -c "…"`、heredoc 正文里的字样都管不到。
 - **凡传给 SDK 的选项，其类型必须 `import type` 自 `@anthropic-ai/claude-agent-sdk` 的导出**（`Options`、`SpawnOptions`、
   `SpawnedProcess` 等），用 `Pick` / 索引类型派生，不得在 Collie 里手写一份。`import type` 在运行时被擦除，不影响惰性加载。
   手写签名与 SDK 不一致时 typecheck 不报、替身测试照过，只有真实运行才炸：v02-b02 `resume` 字段名、v02-b04 `interrupt` 丢 `this`、
@@ -1408,6 +1413,8 @@ v0.4 是否记为收口、下一步做什么，提请所有者裁定；`docs/ops
 第三十三次队列（2026-11-24，第二次由 `collie follow` 跑）之后：裁定见 14.44；两个新批次与「手册为什么还没有重写」见 16.31（v046-b47、b48）。D15 仍等所有者。
 第三十四次队列（2026-11-25）之后：裁定与第 14 章收口（所有者 2026-11-25 定，D15）见 14.45；需求审查第 3 批与一处显示见 16.32（v046-b49、b50）。R1 这一轮重写了 `AGENT-reviewer.md`、改了铁律 6 与 `ROLES.md` 的 R4 一节。
 第三十五次队列（2026-11-30）之后：裁定与所有者的两项决定（固定用 `claude-opus-5-5`；SPEC 11.2 对 reviewer 只拿掉 `MultiEdit`、`NotebookEdit`）见 14.46；新批次见 16.33（v046-b51）与 14.46（v046-b52，模板的模型）。
+第三十六次队列（2026-12-11，新机器上第一次）之后：裁定与「reviewer 开始有写工具」见 14.47；五个新批次见 16.34（v046-b53~b57）。
+R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），改了铁律 2 与 `ROLES.md` 的 R4 一节，在本项目配置里给 reviewer 加了 `Write`、`Edit`。16.7 的第二轮计数从第三十七次队列起。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2627,6 +2634,68 @@ R1 定的与做的：
 - b51 通过并进了固定版本之后，R1 给本项目配置里的 reviewer 加 `Write`、`Edit`，同时改手册第 5 节、铁律 2、`ROLES.md` 的工具白名单一行、SPEC 3.1 reviewer 那一行的注释。
 - 签发自查加一条：改某个角色工具的批次，签之前查到运行器那一层（`src/runner/claude.ts` 与 SPEC 11.2）。
 
+### 14.47 第三十六次队列的裁定；reviewer 开始有写工具（2026-12-11）
+
+队列 q-20261211065255（由 `collie follow` 起，固定版本 `7438561`，`--max 3`，71 分钟，退出码 0）：v046-b50、b51、b52 都是第 1 次 PASS，放行 3 次，打扰 0 次。b50、b51 带情形。
+这是新机器上第一次跑 Collie：从起 `follow` 到队列汇报进远端没有人动手，`follow` 自己建了固定版本目录、交了汇报并推送。主分支 CI 全程是绿的（Run 560~570，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库里已有的检查）：lint、类型检查通过；默认时限的全量测试 2 次都是 1666 个全过，`index.lock` 0 次；两批的验收测试在 HEAD 上通过（4 条、7 条）；变异检查 `caught 48 survived 0`；
+  受保护路径的改动只有 backlog 的 3 个状态格与 R2 信封提交放进来的验收测试；旧测试只动了点名的地方（b51 一条用例、b52 的 8 行模型名）。R1 读了三批的全部改动。
+- 操作员在副本和独立克隆里核对，R1 能从代码与仓库复核的都对上了：两批的实现各撤一次，新行为全红、保持全绿，逐处撤都有用例红；
+  b50 在没有 `test_gaps` 的运行上，`why`、`show`、`timeline`、`status`、`report`、`audit` 共 29 条命令逐字节不变（基线是重新生成的：旧机器上的 journal 不在这台机器上）；
+  **一次性实验成了**：独立克隆里给 reviewer 加 `Write`、`Edit`，用 HEAD 的 cli、真实运行器跑一个小批次——SDK 给了这两个工具，`audit.result` `match`，提示词说可以写临时文件，
+  reviewer 做了一次实验（把实现改成 `return n`，两条测试全红，再还原），主工作区干净，结论 PASS。
+- 这台机器与旧机器不同的三处，next.md 里有两项没法照做：旧机器上的 journal 不在这里，「拿 v046-b49 那一次真实运行看 `why`」改成沙箱里回 b49 的结论原文
+  （HEAD 上 `why` 多一行 `test_gaps: […]`、JSON 里多 `testGaps`，实现撤掉时都没有）；next.md 说可以删的三个旧固定版本目录在这里不存在。经 ssh 推送在这台机器上第一次得到验证（队列里 10 次都成功）。
+- 操作员伸了两次手，都不影响结果：停 `follow` 晚了约 20 分钟（它的会话中途重启，那段时间 `follow` 只在空转）；量 fetch 用时时有 4 次 `git fetch` 跑在别的目录里，只更新了那一个仓库的 `origin/main` 跟踪引用。
+- reviewer 用重写后的手册的第二轮：三批都没有查推送与 CI，结论里没有 `evidence`，`test_gaps` 都是空数组，核对表的打勾都附了 `文件:行号`（操作员抽查 40 处都对）。
+  b50、b52 的 reviewer 没有重跑验收命令；b51 的重跑了本批次的验收测试一次（提示词允许）。7、24、12 轮。
+
+**v046-b50（`why` 显示 `test_gaps`）第 1 次 PASS。** 改动只在 `src/view.ts`（+15 行）：`reviewer.verdict` 带 `test_gaps` 时那次 attempt 的 `reviewer` 多一个 `testGaps`，`formatWhy` 在 reviewer 那一行之后多一行；没有时键不出现、文字不变。
+reviewer 指出 S1 只断言「有这一行」、不断言位置——说得对，情形也只写到「有一行恰好是」；补在 v046-b54。
+**v046-b51（运行器只拿掉 `MultiEdit`、`NotebookEdit`）第 1 次 PASS。** `src/runner/claude.ts` 导入 `src/roles/reviewer.ts` 的 `FORBIDDEN_WRITE_TOOLS`，`src/` 下只有那一处字面，没有循环导入；
+b49 的测试缺口（reviewer 出错或结论解析不了时也查主工作区）由 K3、K4 补上了。
+**情形 S1、K1 的接口写错了，是 R1 的错。** 情形写的是 `templateConfig()` 配六个工具；运行器有一道检查，`allowedTools` 超出配置里该角色的白名单就抛错。
+测试 agent 发现后把配置里 reviewer 的白名单也换成那六个，在 `MAP.md` 里写明了，结果没问题。和 b49 是同一类疏漏：签之前没有把运行器那一层的检查对着情形读一遍。
+**v046-b52（模板的模型）第 1 次 PASS。** 模板只改三行 `model`，`test/config.test.ts` 只改点名的 8 行；`collie init` 在空目录里生成的配置三个角色都是 `claude-opus-5-5`。所有者 2026-11-30 定的两件事（14.46）都落地了。
+
+判 PASS 之后查出来的 19 条，实质 2 条。操作员列了 13 条，R1 读代码另找出 6 条；实质的两条都是读代码查出来的，不是 reviewer 或测试查出来的，也都不是这三批引入的：
+1. **实质（操作员）。`rule9_same_head` 认不出写成短 sha 的同一个提交。** worker 手册允许 `head_sha` 填 7~40 位；R2 把 worker 写的原样传下去，`ci.resolved.head_sha`、`reviewer.started.head_sha`、提示词的取证范围、`why` 的 `head_sha:` 行都是原样
+   （b51 是 7 位，b50、b52 是 40 位）。SPEC 3.5 写的是「R2 取证前先把 `head_sha` 与 `commits[]` 展开成 40 位」，代码只在查 CI 那一步展开。
+   于是同一个提交两次运行一长一短时 D10 落空，队列多重跑一轮（操作员在副本里试出来的）。不会放错东西。改：v046-b53。
+2. **实质（R1）。`bash_deny` 只看命令的开头。** 两条正则带 `^`，钩子拿整条命令去匹配：`cd /x && git push`、`npm test; git commit -m x`、换行之后的 `git stash` 都拦不住。
+   v03-b02 起就是这样；14.46 把它写成了 reviewer 隔离的兜底之一，其实它只管写在最开头的命令，而现在的模型写的又都是长串复合命令。
+   改：v046-b55（每一段简单命令各匹配一次）；`git -c … commit`、`bash -c "…"` 这类绕法管不到，11.2 写明它只防误用。
+3. b51 条目 1 的「同一份定义」是结构要求，没有用例或不变量守着：把 `claude.ts` 改回自己写一份内容相同的字面，验收、全量、lint 照样全绿（操作员试的，reviewer 也指出了）。改：v046-b54。
+4. reviewer 在实验里把备份写到了 `/tmp`，提示词说不要写当前目录以外；它自己发现后删了。那句话只靠自觉：`bash_deny` 只拦 git 写操作，R2 事后只查主工作区。照操作员的建议，不另加检查，手册里写明备份放哪。
+5. reviewer 的临时副本里 `node_modules` 是主工作区那一份的链接（`withHeadWorktree`）。实验若在里面装、删依赖，改的是主工作区的 `node_modules`，`git status` 看不到。没有发生；手册里写明不动它。
+6. 模板里 reviewer 那一段的注释还写着「物理上无法改代码」；模板的缺省工具没有 `Write`、`Edit`，新项目里提示词会对 reviewer 说「你没有写文件的工具」，和手册说的「做实验」对不上。提请所有者：D16。
+7. `collie init` 只生成配置和 `.gitignore`，不生成三份手册；别的项目要用，得有人把手册带过去。外部项目试用之前要补（记进后续计划）。
+8. agent 子会话继承了起 `follow` 的那个会话的环境变量（skills、agents、插件、自动记忆目录、会话之间的消息接口）。这一轮没有造成影响（工具白名单把它们挡在外面）。提请所有者：D17。
+9. `AGENT-worker.md` 里「所有字段会被独立审核 Agent 逐项取证核对」一句从 14.19 起就不对了（是 R2）。留到整体过手册时改（16.6）。
+10. `follow` 每圈那一行没有时间戳：空转的 22 分钟里是慢还是卡住，事后分不出来（这台机器到 GitHub 的 ssh 链路有时很慢）。改：v046-b56。
+11. 系统临时目录是 `/tmp` 的机器上，`follow` 复用固定版本目录时不检查它完整（14.44 留下的）。这台机器不受影响。改：v046-b57，排进下一次队列。
+12. `npm ci` 报 13 个依赖漏洞（R1 装依赖时看到的）：1 个 critical（`cross-spawn`，只在 Windows 上成立）、1 个 high（`body-parser`），都是间接依赖。不影响运行；之后签一个小批次。
+13. b51 情形 S1、K1 的接口写错（上面写了）。签发自查加一条。
+14. 有了 `Write`、`Edit`，reviewer 做实验用的还是 Bash。只有一次，样本小。
+15. 测试 agent 说删了临时探针，其实没删；R2 只取走点名的三个文件，探针没进仓库。测试 agent 手册加一句。
+16. reviewer「读了什么」里的行号范围写宽了（只 `grep` 到的行写成了整段）。手册第 7 节写明。
+17. 测试 agent 的会话里有一条安全提示（`safety_stops: 1`），照常做完。
+18. b52 的 worker 没有读 SPEC，照 task 的文字改了，改动与 SPEC 一致。
+19. 操作员自己：停 `follow` 晚了约 20 分钟；4 次 `git fetch` 跑在别的目录里。都没有影响。
+
+R1 定的与做的：
+- 固定版本前移到 `9f23032`（v046-b52 的裁定提交，与 HEAD 的代码相同，锁文件没变）。
+- **给 reviewer 加写工具（所有者 2026-11-24 同意的 16.24，等的就是 b51 进固定版本）：** 本项目配置里 reviewer 的 `allowed_tools` 加 `Write`、`Edit`；
+  `AGENT-reviewer.md` 重写了与实验有关的部分——第 5 节从「你还不能做的」改成「第三件事：做实验」（撤一次、试边界；只在当前目录里做，备份也不放 `/tmp`；用备份或 `git restore` 还原；
+  不动 `node_modules`；结论里多一节「做过的实验」），第 4 节的判据加上实验查出的缺口；铁律 2 加 R4 那一句；
+  `ROLES.md` 的 R4 一节、工具白名单一行、总纲第 2 条、权限矩阵最后一行（顺带把失败场景矩阵里的「R4 取证比对」改成「R2 取证比对」）；SPEC 3.1 reviewer 那一行的注释。
+  手册与提示词对着读过：提示词那一句（`src/roles/reviewer.ts`，随固定版本走）在工具含 `Write` 时是「你可以在当前目录里写临时文件做实验……不要写当前目录以外的任何地方」，手册照这个写。从第三十七次队列起生效。
+- 16.7 的第二轮计数从第三十七次队列起数两次队列：操作员判 PASS 之后照旧撤一次、读代码，作为对照。
+- 追加 v046-b53~b57（16.34）。第三十七次队列跑前三批，仍由 `collie follow` 跑，`批次上限` 填 3。
+- 签发自查加两条：情形里让某个角色带上配置里没有的工具时，运行器会抛错，配置的白名单要跟着写宽；把某一条检查写成「兜底」之前，对着正则与调用处读一遍它到底管到哪里。
+- D16、D17 提请所有者（`docs/decisions/OPEN.md`），都不挡队列。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -2760,15 +2829,18 @@ v045-b07 的实现比 15.1 宽了几处（操作员读代码指出；第一条 R
 | 2 | 受保护路径加上 `.github/`、`eslint.config.js`、`vitest.config.ts`，变异清单同步（v046-b31）；要改它们靠批次授权（D9，v046-b32）。两批已签发，见 16.21 | 原 D1 落地 |
 | 3 | 测试 agent（16.10~16.19）：已落地。第一个带情形的批次 v046-b21 在真实队列里按新流程走完并通过（14.32）；收尾与续跑相关的修补在走（v046-b24~b26） | 已达成（v046-b21） |
 | 4 | worker 一侧：task 里写明验收测试的位置（v046-b18）；「测试写错了」的上报路径（v046-b36，16.23）。已落地，worker 手册已加上 `disputed_tests` 的写法（14.38） | 已达成 |
-| 5 | 需求审查（方案 16.24）。所有者 2026-11-24 同意（D14）；分三批落地，第 1 批 v046-b43 已签发，见 16.29 | 铁律 2、4 与 `ROLES.md` 已改一部分（14.42），其余随批次落地 |
+| 5 | 需求审查（方案 16.24）。所有者 2026-11-24 同意（D14）；分三批落地（16.29）：第 1、2 批 v046-b43、b46~b48，第 3 批 v046-b49（被拦、代码采纳）与 v046-b51，都已通过 | 已达成（14.47：R1 给 reviewer 加了 `Write`、`Edit`，改了手册、铁律 2、6 与 `ROLES.md`） |
 | 6 | 变异检查进每批必过的检查：已落实（2026-11-23，R1 改本项目配置，16.22） | 原 D2 落地 |
 
 第 5 步做完时，R1 把 26 条铁律、两份手册和 backlog 开头的「签发自查」过一遍，被新分工覆盖的删掉；清单先给所有者看，定了再改。
+（第 5 步 2026-12-11 做完，14.47；这一遍整理接着做。已经看到的几处：`AGENT-worker.md` 里「会被独立审核 Agent 逐项取证核对」从 14.19 起就不对了；模板里 reviewer 那一段的注释（D16）。）
 
 ### 16.7 怎么算成
 
 新流程连跑两次队列之后，数一遍「判 PASS 之后才查出来的实质问题」，和 12 个比。到时一起定：要不要另设专门做实验的角色；体检（v0.6）与完成判据（v0.5）谁先。
 在 `collie follow` 上线之前，「判 PASS 之后查问题」仍由操作员读代码、做实验来做。之后是 `follow` 上线，再之后拿一个外部小项目试一次（14.17）。
+第一次计数见 14.41。**第二轮计数（14.47 定）：reviewer 有写工具、能自己做实验之后，从第三十七次队列起数两次队列。**
+操作员判 PASS 之后照旧撤一次、读代码，作为对照：看 reviewer 自己的实验接住了多少，还剩多少只有操作员查得出来。
 
 ### 16.8 还没有答案、落地时要定的
 
@@ -3238,7 +3310,7 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 | 2a（v046-b46，已通过） | reviewer 的输入：R2 把取证结果交给它；输出里的 `evidence` 不再要求（R2 本来就不读） | 不改手册：提示词里还写着「逐条原样实跑」，见 16.31 |
 | 2a 的后一半（v046-b47） | 提示词：拿到取证结果时不再要求重跑验收命令，输出里不写 `evidence` | 与 2b 一起进了固定版本之后，R1 一次重写 `AGENT-reviewer.md`（不再重跑验收命令，三件事）；铁律 6 的「只看」清单 |
 | 2b（v046-b48） | reviewer 的输出新加 `test_gaps`；结论是 PASS 而 `test_gaps` 非空时队列停下 | 手册里「测试缺口」改成写进 `test_gaps`（随上一行一起改） |
-| 3（v046-b49、b51） | reviewer 能在自己的工作目录里写文件；结束后 R2 查主工作区，不干净就上报。b49 被拦（真实运行器仍拿掉 `Write`、`Edit`），b51 收窄（14.46） | b51 进了固定版本之后：本项目配置里 reviewer 的工具加 `Write`、`Edit`；手册第 5 节第 3 条改成「做实验」一节；铁律 2 加 R4 那一句；`ROLES.md` 的 R4 工具白名单一行；SPEC 3.1 reviewer 那一行的注释 |
+| 3（v046-b49、b51） | reviewer 能在自己的工作目录里写文件；结束后 R2 查主工作区，不干净就上报。b49 被拦（真实运行器仍拿掉 `Write`、`Edit`），b51 收窄（14.46）。2026-12-11 做完 | b51 进了固定版本之后：本项目配置里 reviewer 的工具加 `Write`、`Edit`；手册第 5 节第 3 条改成「做实验」一节；铁律 2 加 R4 那一句；`ROLES.md` 的 R4 工具白名单一行；SPEC 3.1 reviewer 那一行的注释（都已改，14.47） |
 
 **第 1 批（v046-b43）的做法。**
 - R2 读到有效的汇报、核过提交之后，先取证（验收命令、推送、CI、受保护路径、依赖；`ci.resolved`、`evidence.collected` 照常记）。
@@ -3321,7 +3393,7 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - reviewer 结束之后（不论结论能不能解析），R2 查一次**主工作区**的 `git status --porcelain`：不干净就上报，做法照测试 agent 那一步（16.14、16.17）：被跟踪的文件恢复到 HEAD，未跟踪的留着；
   原因是 `reviewer_touched_main_tree: <文件>`，说明文字「上报：reviewer 改动了主工作区 — 」，走现有的上报函数（v046-b38 合并的那一个），BLOCK、退出码 20。干净时与现在相同。
 - 提示词「输出」一节里那句「你没有写文件的工具。」：reviewer 的工具里有 `Write` 时换成「你可以在当前目录里写临时文件做实验，它们不会进仓库；不要写当前目录以外的任何地方。」；没有时与现在相同。
-- 本项目配置里给 reviewer 加 `Write`、`Edit`，等这一批进了固定版本之后由 R1 改；同时改手册第 5 节第 3 条、铁律 2、`ROLES.md` 的工具白名单一行。
+- 本项目配置里给 reviewer 加 `Write`、`Edit`，等这一批进了固定版本之后由 R1 改；同时改手册第 5 节第 3 条、铁律 2、`ROLES.md` 的工具白名单一行。（2026-12-11 已改，14.47；这一批本身在第三十五次队列被拦、代码采纳，测试缺口由 v046-b51 补上）
 
 **`why` 显示 `test_gaps`（v046-b50）。** 一次运行的 `reviewer.verdict` 事件带 `test_gaps` 时：`why` 的文字里 reviewer 那一行之后多一行 `test_gaps: <JSON 数组>`；JSON 里那次 attempt 的 `reviewer` 多一个键 `testGaps`。没有时文字与 JSON 都不变（键不出现）。`report` 里每个批次那一段用的是同一份文字，跟着变。
 
@@ -3331,4 +3403,36 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 
 - `src/runner/claude.ts` 给 reviewer 的 `disallowedTools` 从 `Write`、`Edit`、`MultiEdit`、`NotebookEdit` 收窄到 `MultiEdit`、`NotebookEdit`，与 `runReviewer` 拒绝的清单（`src/roles/reviewer.ts` 的 `FORBIDDEN_WRITE_TOOLS`）用同一份定义，不另写一份。worker、测试 agent 仍不传 `disallowedTools`。
 - 补 v046-b49 reviewer 指出的测试缺口：reviewer 改了主工作区之后抛错，或回一份解析不了的结论，仍以 `reviewer_touched_main_tree` 上报，被跟踪的文件恢复、未跟踪的留着。现有代码已经这样做，这两条是 [保持]。
-- 之后（b51 进了固定版本）R1 给本项目配置里的 reviewer 加 `Write`、`Edit`，同时改手册第 5 节、铁律 2、`ROLES.md` 的工具白名单一行。
+- 之后（b51 进了固定版本）R1 给本项目配置里的 reviewer 加 `Write`、`Edit`，同时改手册第 5 节、铁律 2、`ROLES.md` 的工具白名单一行。（2026-12-11 已改，14.47）
+
+### 16.34 第三十七、三十八次队列的批次：`head_sha` 展开成 40 位；两处测试补硬；`bash_deny` 查每一段；`follow` 的时间戳与固定版本目录（v046-b53~b57）
+
+依据见 14.47。五个批次，各做一件事；b53、b55、b56、b57 带情形，b54 只写测试、不带情形。第三十七次队列跑 b53、b54、b55，b56、b57 留给第三十八次。
+
+**`head_sha` 展开成 40 位（v046-b53）。**
+- 三步校验（13.17、13.21）都通过之后，R2 一律用 `git rev-parse` 展开成的 40 位，往下传的每一处都是它：建 reviewer 工作目录、`collectEvidence` 的 `headSha`、`ci.wait_timeout` 与 `ci.resolved` 的 `head_sha`、`reviewer.started` 的 `head_sha`、交给 reviewer 的输入（提示词的取证范围）。
+- 于是 `why` 的 `head_sha:` 行（13.23）、重跑任务书里规则 9 那一节的 `head_sha：`、`rule9_same_head` 的比较（16.21）看到的都是 40 位，worker 写 7 位还是 40 位不再有区别。`rule9_same_head` 的判定本身不改。
+- 校验三步、报错文字不变；`claims.commits[]` 只核对能不能解析，不动。
+
+**两处测试补硬（v046-b54，只改测试）。**
+- `test/runner-claude.test.ts` 加一条：`src/runner/claude.ts` 里有一条从 `../roles/reviewer.js` 导入 `FORBIDDEN_WRITE_TOOLS` 的 import，非注释行里没有 `'MultiEdit'`、`'NotebookEdit'` 字面。
+- 变异清单加一项 `runner-disallowed-one-definition`（把那行展开换成内容相同的字面），共 49 项；`testFilesFor` 加 `src/runner/claude.ts` 对应 `test/runner-claude.test.ts`。
+  不放进 `test/invariants.test.ts`：变异检查的副本不带 `.git`，那一份在副本里跑不起来。
+- `test/why.test.ts` 加一条：`test_gaps:` 那一行的前一行以 `reviewer: ` 开头（16.32 写的「之后」）。
+
+**`bash_deny` 查每一段简单命令（v046-b55）。**
+- PreToolUse 钩子先把命令分段：没有被引号包住的 `;`、`&&`、`||`、`|`、`&`、`(` 和换行是分界，单引号、双引号里面的（含反斜杠转义）不算；每段去掉开头的空白。
+- 每一段去匹配每一条 `bash_deny` 正则；任何一段匹配任何一条就拒绝这一次调用。`tool.denied` 的 `command` 仍是整条命令，`pattern` 是匹配到的那条正则的原文。
+- 正则不改（模板与本项目配置里的两条照旧）；worker 没有钩子、`bash_deny` 为空时不注册，都不变。
+- 已知的误拦：用 Bash 的 heredoc 写文件时，正文里顶格写 `git commit` 这类字样会被当成一段。那种时候换 `Write` 工具写文件。管不到的写法见 11.2。
+
+**`follow` 每圈那一行带上时间（v046-b56）。**
+- 行改成 `follow: action=<动作> at=<时间>`，时间是这一圈调用注入的时钟得到的毫秒数，按 `toISOString()` 格式化（UTC）。
+  时间放在行尾：v046-b44 的验收用例按「以 `follow: action=wait` 开头」数行，照旧成立；操作员按 `follow: action=` 找行的办法也不受影响。
+- `--dry-run` 的那一行、`follow: timeout reached`、`follow: 收工`、`action: run baseSha=…` 不变。
+
+**`follow` 复用固定版本目录之前先查它完整（v046-b57）。**
+- 目录已存在时查两件事：`git -C <目录> rev-parse HEAD` 等于固定版本提交的 40 位 sha；`git -C <目录> status --porcelain --untracked-files=no` 的输出为空（没有被删、被改的被跟踪文件）。未跟踪的文件（`node_modules` 的链接等）不算。
+- 两件都成立才复用。有一件不成立：把这个目录整个删掉（只删这一个路径；`node_modules` 只断开链接），`git worktree prune`，然后照目录不存在时的办法重建。
+  目录的命名、第一次新建的办法、`npm ci` 失败时的处理、通知与退避都不变。
+- 14.44 留下的那一条（系统临时目录是 `/tmp` 的机器上固定版本目录会被定期清理、复用时不检查）由此了结。

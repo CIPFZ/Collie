@@ -44,9 +44,11 @@
 > 条目里要 worker 一定做到的事写成「必须」，并在验收里放一条能判定的命令，不写「能……就……」。
 > 情形要用到现有类型上还没有的字段时，在「接口」里写明；「接口」里点出可以照着搭的现有测试文件。
 > R1 签发自查（v046-b49 后，SPEC 14.46）：改某个角色工具的批次，签之前查到运行器那一层（`src/runner/claude.ts` 的 SDK 选项与 SPEC 11.2），只查角色模块与配置会漏掉运行器另外拿掉的工具。
+> R1 签发自查（v046-b51 后，SPEC 14.47）：情形里让某个角色带上它配置里没有的工具时，运行器那道检查会抛 `exceed the whitelist`——情形里要写明「配置只把该角色的白名单换成这几个」，
+> 测试 agent 照原文写会两头都抛错（b51 的 S1、K1）。写「隔离靠什么兜底」之前，对着那一条检查的正则与调用处读一遍它到底管到哪里（`bash_deny` 带行首锚点，只管写在最开头的命令，14.46 却把它写成了兜底）。
 
-更新时间：2026-11-17
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46）；队列从 v046-b50 起，固定版本 `7438561`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+更新时间：2026-12-11
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；队列从 v046-b53 起，固定版本 `9f23032`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -108,6 +110,11 @@
 | 114 | v046-b50 | why 显示 reviewer 的 test_gaps（带情形） | v046-b48 | passed |
 | 115 | v046-b51 | 真实运行器对 reviewer 只拿掉 MultiEdit、NotebookEdit；补 v046-b49 的测试缺口（带情形） | v046-b48 | passed |
 | 116 | v046-b52 | 模板配置的模型改成 claude-opus-5-5 | v046-b48 | passed |
+| 117 | v046-b53 | R2 把 worker 写的 `head_sha` 展开成 40 位再往下传（带情形） | v046-b52 | pending |
+| 118 | v046-b54 | 测试补硬：运行器与 reviewer 的清单是同一份定义；`test_gaps:` 那一行的位置（只改测试） | v046-b51 | pending |
+| 119 | v046-b55 | `bash_deny` 对复合命令的每一段简单命令都查（带情形） | v046-b52 | pending |
+| 120 | v046-b56 | `follow` 每圈那一行带上时间（带情形） | v046-b52 | pending |
+| 121 | v046-b57 | `follow` 复用固定版本目录之前先查它完整（带情形） | v046-b56 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -2511,3 +2518,212 @@ v046-b49 让 `runReviewer` 放行了 `Write`、`Edit`，但真实运行器（`sr
 - 改 `src/` 下任何文件；改 `test/config.test.ts` 之外的测试文件
 - 为了让测试过而删除或跳过任何测试；改写条目 2 点名之外的任何已有断言
 - 新增依赖
+
+## v046-b53 R2 把 worker 写的 `head_sha` 展开成 40 位再往下传（带情形）
+
+优先级：117　依赖：v046-b52
+
+第三十六次队列里 v046-b51 的 worker 把汇报的 `head_sha` 写成了 7 位（手册允许 7~40 位），R2 原样写进了 `ci.resolved`、`reviewer.started`、`why` 和 reviewer 的提示词。`rule9_same_head` 拿这个字符串原样比，同一个提交两次运行一长一短时认不出来，队列会多重跑一轮返工（SPEC 3.5、13.23、16.34）。这一批让 R2 照 SPEC 3.5 写的做：校验通过之后，`head_sha` 一律是 40 位。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b53/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 沙箱默认配置；假 worker 如实提交并推送，但汇报里 `head_sha` 与 `claims.commits` 写的是它那个代码提交的前 7 位；假 reviewer 判 PASS；单批次跑一次：退出码 0；journal 里 `ci.resolved`、`reviewer.started` 两条事件的 `head_sha` 都等于那个提交的 40 位 sha
+- S2 [新] S1 那一次运行：`formatWhy(projectWhy(loadRuns(root), 批次号))` 的文字里有一行恰好是 `head_sha: <那个提交的 40 位 sha>`
+- S3 [新] S1 那一次运行：假运行器第 2 次被调用（角色是 reviewer）时拿到的提示词里，取证范围是 `<base_sha 的 40 位>..<那个提交的 40 位>`，后面的两条命令是 `git log <这个范围> -- . ':(exclude).collie/batches'` 与 `git diff <这个范围> -- . ':(exclude).collie/batches'`
+- S4 [新] 队列模式（`run --continue`），沙箱的 CI 每次都回 `failure`，backlog 里只有一个 `pending` 的批次；第 1 次运行假 worker 如实提交并推送，汇报 `head_sha` 写前 7 位，假 reviewer 判 PASS：规则 9 判 FIX 并自动重跑；重跑的任务书（attempt 2 的 `task.md`）里规则 9 那一节有一行 `- head_sha：<那个提交的 40 位 sha>`
+- S5 [新] 同 S4 的队列；第 1 次运行汇报 `head_sha` 写 40 位；第 2 次运行假 worker 没有新提交，汇报写前 7 位，假 reviewer 仍判 PASS：队列只跑了 2 次运行就停下——队列 journal 里有 `escalated`，`reason` 是 `rule9_same_head`，`head_sha` 是那个提交的 40 位 sha；退出码 20；backlog 里这个批次的状态是 `blocked`
+- S6 [新] 同 S5，但第 1 次运行写前 7 位、第 2 次运行写 40 位：结果与 S5 相同
+- K1 [保持] 同 S1，但汇报里 `head_sha` 写的就是 40 位：`ci.resolved`、`reviewer.started` 的 `head_sha`、`why` 文字里的 `head_sha:` 行、reviewer 提示词里的取证范围，都是那个 40 位 sha
+- K2 [保持] 同 S1（短 sha）：沙箱的假 CI 收到的查询地址里，`head_sha` 参数是那个提交的 40 位 sha
+- K3 [保持] 汇报里 `head_sha` 是一个不存在的 40 位 sha：journal 里有 `claim.mismatch`（`field` 是 `head_sha`、`actual` 是 `unresolvable`），结论 FIX、退出码 10，没有 `reviewer.started`，没有 `escalated`
+- K4 [保持] 汇报里 `head_sha` 能解析、但不是 `base_sha` 的后代：上报——journal 里有 `escalated`，`reason` 里有 `is not a descendant of base_sha`；退出码 20
+
+接口：
+- `src/run.ts`：三步校验（SPEC 13.17、13.21）之后到拉起 reviewer 的那一段；`revParse`（`src/git.ts`）
+- 沙箱用 `test/support/sandbox.ts` 导出的 `Sandbox`、`honestClaims`、`fooledReviewerScene`；`workerScene` 写的 `head_sha` 是 40 位，要短 sha 就照它另写一个场景（自己写汇报的写法照 `test/report-sha.test.ts` 开头那条用例）
+- `FakeRunner` 的 `calls` 每项有 `role`、`prompt`；`loadRuns`、`projectWhy`、`formatWhy` 是 `src/view.ts` 的导出（用法照 `test/acceptance/v046-b50/keep.test.ts`）；假 CI 收到的地址可以用 `Sandbox` 的 `cli(…, extra)` 里注入的 `fetch` 记下来
+- 队列模式照 `test/rule9-same-head.test.ts`：单批次、`pending` 的 backlog，每次都回 `failure` 的假 CI，判 PASS 的假 reviewer，第一次提交并推送的 worker 场景与重跑时不提交的 worker 场景（那一份写的是 40 位，这里的场景要把汇报里的 `head_sha` 换成前 7 位）
+- K3、K4 的现成写法在 `test/report-sha.test.ts`
+
+条目：
+1. 读 SPEC 3.5 里「R2 取证前先把 report 的 `head_sha` 与 `commits[]` 用 `git rev-parse` 展开成 40 位」那一段、13.23 与 16.34。`src/run.ts`：三步校验都通过之后，`head_sha` 一律用 `git rev-parse` 展开成的 40 位（第三步已经算出来的那一个），往下传的每一处都换成它：建 reviewer 工作目录用的、交给 `collectEvidence` 的 `headSha`、`ci.wait_timeout` 与 `ci.resolved` 的 `head_sha`、`reviewer.started` 的 `head_sha`、交给 reviewer 的输入里的 `head_sha`。三步校验本身、各条报错文字不变。
+2. 不改别的文件。R1 查过：`claims.commits[]` 现在只逐个核对能不能解析，之后没有哪里拿它的字符串做比较，不动；现有用例里经过 R2 的运行，假 worker 写的 `head_sha` 都是 40 位；`test/reviewer.test.ts` 与 v046-b46、b47 的验收测试是把短 sha 直接喂给 `buildReviewerPrompt`，那一个函数不动。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/run.ts`。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b53` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改动 `src/run.ts` 之外的 `src/` 文件
+- 改变三步校验与它们的报错文字、仲裁规则、重跑任务书里规则 9 那一节之外的任何内容；`rule9_same_head` 仍然是拿两次运行 `ci.resolved` 的 `head_sha` 作比较，不许改成别的判法
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b54 测试补硬：运行器与 reviewer 的清单是同一份定义；`test_gaps:` 那一行的位置（只改测试）
+
+优先级：118　依赖：v046-b51
+
+v046-b51 让运行器拿掉的清单与 `runReviewer` 拒绝的清单用同一份定义。这是结构要求，现在没有任何用例或不变量守着：把 `src/runner/claude.ts` 改回自己写一份内容相同的字面，验收、全量测试、lint、类型检查照样全绿（SPEC 14.47、16.34）。另外 v046-b50 的情形 S1 只断言「有一行 `test_gaps: …`」，没有断言它紧跟在 reviewer 那一行之后（SPEC 16.32 写的是「之后」）。两处的实现都在，这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 11.2 里「工具白名单要同时传 `tools` 与 `allowedTools`」那一条、16.33 与 16.34。`test/runner-claude.test.ts` 的 `describe('runner-claude: tools whitelist and disallowedTools (SPEC 11.2 v03-b02)', …)` 这一组里加一条用例，守两件事：`src/runner/claude.ts` 里有一条从 `'../roles/reviewer.js'` 导入 `FORBIDDEN_WRITE_TOOLS` 的 `import`；它的非注释行里没有 `'MultiEdit'`、`'NotebookEdit'` 这两个字面。把 `claude.ts` 里的 `[...FORBIDDEN_WRITE_TOOLS]` 换成 `['MultiEdit', 'NotebookEdit']`，这条用例必须失败。
+2. `scripts/mutation.ts`：变异清单加一项，名字是 `runner-disallowed-one-definition`——把 `src/runner/claude.ts` 里的 `const reviewerDisallowedTools: string[] = [...FORBIDDEN_WRITE_TOOLS];` 换成 `const reviewerDisallowedTools: string[] = ['MultiEdit', 'NotebookEdit'];`；`testFilesFor` 加一种，`src/runner/claude.ts` 对应 `['test/runner-claude.test.ts']`；清单的项数注释跟着改（49）。这条新用例不放进 `test/invariants.test.ts`：变异检查的副本不带 `.git`，那一份在副本里跑不起来。
+3. `test/why.test.ts` 加一条用例：`reviewer.verdict` 事件带非空的 `test_gaps` 时，`formatWhy` 的文字里以 `test_gaps:` 开头的那一行的前一行以 `reviewer: ` 开头。把 `src/view.ts` 里输出那一行的位置挪到 reviewer 那一行之前，这条用例必须失败。
+   三处都只是加：不改任何已有断言，不动变异清单里已有的项。
+
+本批次只改 `test/runner-claude.test.ts`、`test/why.test.ts`、`scripts/mutation.ts`。`src/` 下一个文件都不改；`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 变异清单里有这一项 | `npx tsx scripts/mutation.ts --list \| grep -qx runner-disallowed-one-definition` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；改 `test/runner-claude.test.ts`、`test/why.test.ts`、`scripts/mutation.ts` 之外的文件
+- 改写或删去任何已有断言；删掉或改写变异清单里已有的项；把新用例写成永远通过的
+- 新增依赖
+
+## v046-b55 `bash_deny` 对复合命令的每一段简单命令都查（带情形）
+
+优先级：119　依赖：v046-b52
+
+`bash_deny` 的两条正则带 `^`，钩子拿整条命令去匹配，所以只有写在最开头的才被拦：`cd /x && git push`、`npm test; git commit -m x`、换行之后的 `git stash` 都拦不住（SPEC 11.2、14.47、16.34）。reviewer 与测试 agent 跑的都是一长串复合命令，这道闸要管用，就得每一段都查。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b55/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 模板配置（reviewer 的 `bash_deny` 是模板里那两条）；以角色 `reviewer` 跑一次，拿到 PreToolUse 钩子；命令是 `cd /tmp/x && git push origin main`：钩子返回的 `permissionDecision` 是 `deny`；记了 1 条 `tool.denied`，`command` 是整条命令，`pattern` 是第一条正则（`git` 那一条）的原文
+- S2 [新] 同一个钩子，命令是 `npm test; git commit -m x`：`permissionDecision` 是 `deny`
+- S3 [新] 同一个钩子，命令是两行：第一行 `npm test`，第二行 `git stash`：`deny`
+- S4 [新] 同一个钩子，命令是 `(cd sub && gh api repos)`：`deny`；`pattern` 是第二条正则（`gh` 那一条）的原文
+- S5 [新] 以角色 `tester` 跑一次拿到钩子，命令同 S2：`deny`
+- K1 [保持] reviewer 的钩子，命令是 `echo "a; git commit"`：不拒绝；命令是 `echo 'git push'`：不拒绝
+- K2 [保持] reviewer 的钩子，命令是 `npm test && git log --oneline | head -5`：不拒绝
+- K3 [保持] reviewer 的钩子，单独一条命令的行为不变：`git push origin main`、`git merge x`、`git stash`、`gh api repos` 拒绝；`git merge-base --is-ancestor a b`、`git branch -v`、`git log --oneline`、`npm test` 不拒绝
+- K4 [保持] reviewer 的钩子，命令 `git push origin main`：`permissionDecisionReason` 是 `command matches bash_deny pattern /<第一条正则的原文>/`
+- K5 [保持] 以角色 `worker` 跑：交给 SDK 的 `hooks` 里没有 PreToolUse；reviewer 的 `bash_deny` 是空数组时，以角色 `reviewer` 跑也没有
+
+接口：
+- `src/runner/claude.ts` 导出的 `ClaudeRunner`、`ClaudeQuery`、`ClaudeQueryParams`；替身 `query` 怎么写、怎样从 `calls[0].options.hooks.PreToolUse` 取出钩子函数、怎样按 SDK 的形状传一条 Bash 的 `tool_input`，照 `test/runner-claude.test.ts` 的 `describe('runner-claude: PreToolUse bash deny hook (SPEC 11.2 v03-b02)', …)` 与 `describe('runner-claude: bash_deny positive/negative with repo toml patterns (v03-b03-fix2)', …)` 两组
+- 模板配置用 `test/support/template-config.ts` 导出的 `templateConfig()`；`tool.denied` 事件经 `RunOptions` 的 `onEvent` 收
+- 钩子的返回：不拒绝时 `hookSpecificOutput` 不出现；拒绝时 `hookSpecificOutput.permissionDecision` 是 `deny`
+
+条目：
+1. 读 SPEC 11.2 里「reviewer 的 Bash 命令级黑名单」那一条与 16.34。`src/runner/claude.ts` 的 PreToolUse 钩子：不再拿整条命令去匹配，而是把命令分成几段简单命令，**必须**每一段去匹配每一条 `bash_deny` 正则；任何一段匹配任何一条就拒绝这一次调用。分段的规矩：没有被引号包住的 `;`、`&&`、`||`、`|`、`&`、`(` 和换行都是分界；单引号、双引号里面的（含反斜杠转义）不算；每一段去掉开头的空白再匹配。拒绝时的返回与 `tool.denied` 事件的字段不变（`command` 是整条命令）。正则本身不改。
+2. 不改别的文件。R1 查过：`test/runner-claude.test.ts` 的两组 `bash_deny` 用例喂进去的都是单独一条命令，改动之后照旧成立；其他测试文件里没有调用这个钩子的用例。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/runner/claude.ts`。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b55` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`templates/collie.toml`、`SPEC.md`）；改 `bash_deny` 的正则
+- 改动 `tools` 与 `allowedTools`、`disallowedTools` 的传法；worker 与测试 agent 的选项（测试 agent 只多了同一条钩子的分段逻辑）；`tool.denied` 事件的字段
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b56 `follow` 每圈那一行带上时间（带情形）
+
+优先级：120　依赖：v046-b52
+
+`collie follow` 每一圈打印一行 `follow: action=<动作>`，不带时间。第三十六次队列之后它空转了 22 分钟，日志里只有 14 行，是慢还是卡住事后分不出来（SPEC 14.47、16.34）。这一批让这一行带上那一圈的时间。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b56/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 照 `test/follow.test.ts` 第一条用例的搭法（`docs/ops/next.md` 是「开跑」，假的子进程让开跑前检查通过、让队列正常结束并留下队列 journal）；注入的时钟起点是 `Date.UTC(2026, 11, 11, 8, 5, 14)`，`intervalSecs` 设 60，注入的 `sleep` 每次把时钟往前拨它被要求睡的毫秒数，`timeoutSecs` 设 100；调用 `follow`（不带 `once`）：返回 0；输出里以 `follow: action=` 开头的行恰好 2 行，依次是 `follow: action=run at=2026-12-11T08:05:14.000Z` 与 `follow: action=wait at=2026-12-11T08:06:14.000Z`
+- K1 [保持] 同一个搭法，`docs/ops/next.md` 是「开跑」，带 `dryRun` 调用 `follow`：输出恰好一行，以 `action: run` 开头，里面没有 `at=`
+- K2 [保持] S1 那一次调用：输出里有一行恰好是 `follow: timeout reached`；以 `action: run baseSha=` 开头、含 `exitCode=0` 的那一行照旧，里面没有 ` at=`
+- K3 [保持] 先让 `.collie/follow.json` 里的 `handledBase` 等于基准提交（照 S1 跑一次即可），`timeoutSecs` 设 150 再调用一次 `follow`：输出里以 `follow: action=wait` 开头的行恰好 3 行；假的子进程一次都没有被调用
+- K4 [保持] 动作名不变（`run`、`wait`、`notify_wait`、`notify_end`）：`docs/ops/next.md` 是「等所有者裁定」时那一行是 `follow: action=notify_wait` 开头；通知、`.collie/follow.json`、提交与推送都与现在相同
+
+接口：
+- `src/follow.ts` 导出的 `follow(opts)`，`opts` 可注入：`now`（毫秒）、`sleep(ms)`、`spawn`（假的子进程）、`sendNotify(text)`、`out(text)`、`pinnedParentDir`，另有 `once`、`dryRun`、`intervalSecs`、`timeoutSecs`
+- 沙箱、带远端的仓库、假的子进程、假的通知、假的时钟怎样搭，照 `test/follow.test.ts` 的第一条用例 `开跑 → starts preflight, run, report; commits (base marker); pushes on second cycle; notifies; records handledBase` 与它用的辅助函数（它们没有导出，照着写一份）；那一份的假时钟从 0 起算，这里要从情形里的时刻起算
+- 状态文件是 `.collie/follow.json`（`handledBase`、`notified`、`pendingReport`）；每一圈走几步读 `src/follow.ts` 的主循环
+
+条目：
+1. 读 SPEC 14.4 与 16.34。`src/follow.ts` 的主循环：每一圈算出动作之后打印的那一行，改成 `follow: action=<动作> at=<时间>`。时间是这一圈调用注入的时钟（`now`）得到的毫秒数，按 `Date.prototype.toISOString()` 格式化（UTC）。`dryRun` 的那一行、`follow: timeout reached`、`follow: 收工`、`action: run baseSha=…` 都不变。
+2. 不改别的文件。R1 查过：`test/acceptance/v046-b44/new.test.ts` 的 S3 用「以 `follow: action=wait` 开头」数行数，时间放在行尾之后照旧成立；`test/follow.test.ts` 的 33 条用例里没有断言这一行的全文。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/follow.ts`。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b56` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改动 `src/follow.ts` 之外的 `src/` 文件
+- 改变每一圈做什么、动作名、退避、同步、通知、提交与推送；给别的输出行加时间
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里起真实的子进程、真的等待或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b57 `follow` 复用固定版本目录之前先查它完整（带情形）
+
+优先级：121　依赖：v046-b56
+
+`collie follow` 的固定版本目录在系统临时目录下，已存在就直接用（SPEC 14.4 第 2 步）。系统临时目录是 `/tmp` 的机器上，`systemd-tmpfiles` 会删掉 10 天没动过的文件，缺了一批被跟踪文件的目录就被原样拿去跑（SPEC 14.44、14.47、16.34）。这一批让 `follow` 在复用之前先查目录完整，不完整就重建。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b57/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 注入的父目录里已经有固定版本目录（先照 `test/follow.test.ts` 第一条用例的搭法跑一轮，让它建出来），删掉里面一个被跟踪的文件 `templates/collie.toml`；换一个新的基准提交（固定版本不变）再跑一轮：跑完那个文件回来了，内容与 `git show <固定版本提交>:templates/collie.toml` 的输出相同；这一轮照常起了队列（假的子进程收得到带 `--continue` 的那一次，命令行里 cli 的路径还是同一个目录）
+- S2 [新] 同 S1，但不删文件，把一个被跟踪的文件 `src/git.ts` 的内容改掉：再跑一轮之后它与 `git show <固定版本提交>:src/git.ts` 的输出相同
+- S3 [新] 同 S1，但删掉的是目录里的 `.git` 那个文件（它不再是 git 的工作区）：再跑一轮之后 `git -C <目录> rev-parse HEAD` 的输出是固定版本提交的 40 位 sha
+- K1 [保持] 固定版本目录已在、完整（先跑一轮建出来，再往里面放一个没有被跟踪的文件 `marker.txt`），换一个新的基准提交再跑一轮：直接复用——`marker.txt` 还在；假的子进程没有收到 `npm ci`
+- K2 [保持] 固定版本目录不存在：新建，`git -C <目录> rev-parse HEAD` 是固定版本提交的 40 位 sha；沙箱里没有 `package-lock.json`，所以照旧起一次 `npm ci`（假的子进程收得到）
+- K3 [保持] `npm ci` 失败（假的子进程对 `npm ci` 回非零）：目录被删掉、通知一次、进入退避；过了退避再跑，照常建成并起队列
+- K4 [保持] 固定版本目录只建在注入的父目录里，系统临时目录里没有新的 `collie-r2-` 目录
+- K5 [保持] 同一个父目录里另有一个无关的目录（名字任取，里面放一个文件）：S1 那一轮跑完它还在、里面的文件还在；主仓库里没有被跟踪的文件被改动（`git status --porcelain` 里没有被跟踪的路径）
+
+接口：
+- `src/follow.ts` 导出的 `follow(opts)`，`opts` 可注入：`now`、`sleep`、`spawn`（假的子进程）、`sendNotify(text)`、`out(text)`、`pinnedParentDir`（固定版本目录的父目录），另有 `once`、`intervalSecs`、`timeoutSecs`
+- 固定版本目录是 `<pinnedParentDir>/collie-r2-<项目名>-<固定版本提交的前 12 位>`；沙箱的项目名是 `sandbox`
+- 沙箱、带远端的仓库、假的子进程、假的通知怎样搭，照 `test/follow.test.ts` 的第一条用例与它用的辅助函数（它们没有导出，照着写一份）；固定版本目录相关的三条现成用例是 `different lock file → npm ci subprocess command starts with npm`、`pinned dirs created only inside injected parent, not system tmpdir`、`npm ci failure → pinned dir removed, success on retry → continues`
+- 「换一个新的基准提交再跑一轮」：往仓库里再提交一次（比如改一下 `docs/ops/next.md` 的基准提交并推送），否则 `follow` 认得这个基准已经跑过，不会再跑
+
+条目：
+1. 读 SPEC 14.4 第 2 步、14.44 与 16.34。`src/follow.ts` 的 `preparePinnedR2`：目录已存在时先查两件事——`git -C <目录> rev-parse HEAD` 的输出等于固定版本提交的 40 位 sha；`git -C <目录> status --porcelain --untracked-files=no` 的输出为空（没有被删、被改的被跟踪文件）。两件都成立才复用。有一件不成立：**必须**把这个目录整个删掉（只删这一个路径；`node_modules` 只断开链接，不动它指向的那一份），`git worktree prune`，然后照目录不存在时的办法重建（`git worktree add --detach`、链接 `node_modules` 或 `npm ci`）。准备失败时的通知与退避不变。
+2. 不改别的文件。R1 查过：`test/follow.test.ts` 里建出来又复用固定版本目录的用例，目录都是完整的，照旧成立。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/follow.ts`。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b57` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改动 `src/follow.ts` 之外的 `src/` 文件
+- 除了这一个目录，不删任何东西（别的 `collie-r2-` 目录、主仓库里的文件、`node_modules` 链接指向的那一份）；不在主仓库里跑 `git clean`
+- 改变目录的命名、第一次新建的办法、`npm ci` 失败时的处理、通知与退避
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里起真实的子进程、真的等待或真实网络请求；用到机器的 git 全局配置；新增依赖；在系统临时目录里留下东西

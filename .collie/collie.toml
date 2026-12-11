@@ -16,11 +16,11 @@ max_turns = 200
 permission_mode = "bypassPermissions"   # SPEC 3.1 v0.1 裁定：无人值守下询问即卡死
 
 [agent.reviewer]
-# SPEC 3.1：无 Write/Edit，物理上无法改代码（ROLES 2 R4、铁律 6）
+# SPEC 16.24、16.32（所有者 2026-11-24 同意 D14）：reviewer 只在 R2 给的临时工作目录里写临时实验，不进仓库；结束后 R2 查主工作区（v046-b49）。MultiEdit、NotebookEdit 由运行器拿掉（v046-b51）
 model = "claude-opus-5-5"   # 所有者 2026-11-30 定：固定用 claude-opus-5-5（claude-opus-4-6 接口一直报 500；SPEC 3.1、14.46）
-allowed_tools = ["Read", "Glob", "Grep", "Bash"]
+allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]   # R1 2026-12-11 加 Write、Edit（v046-b51 进了固定版本之后，SPEC 14.47）；模板里的缺省值仍没有这两个
 max_turns = 100                         # 所有者 2026-11-17：60 → 100（SPEC 14.17、14.21）；模板里的缺省值仍是 60
-permission_mode = "bypassPermissions"   # SPEC 3.1；白名单仍无 Write/Edit
+permission_mode = "bypassPermissions"   # SPEC 3.1
 bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)", "^\\s*gh\\s"]   # SPEC 3.1 / 11.2；Bash 命令级黑名单，PreToolUse 拒绝；ls-remote / fetch 不禁
 
 [agent.tester]
