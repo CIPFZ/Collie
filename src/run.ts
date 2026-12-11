@@ -3241,6 +3241,30 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
   // SPEC 12.3: track queue.paused count for this --continue session.
   let pausedCount = 0;
 
+  // SPEC 16.36 (v046-b59): batches that PASSed with `test_gaps` as the only
+  // unsatisfied gate condition. They are not paused on the spot; the queue keeps
+  // going and their `queue.paused` is recorded right before `queue.finished`.
+  // Scoped to this queue run's memory only.
+  const pendingTestGaps: { batch_id: string; reasons: string[] }[] = [];
+
+  /**
+   * SPEC 16.36 (v046-b59): records one `queue.paused` per pending `test_gaps`
+   * batch (with the reasons captured at that time), then `queue.finished`.
+   */
+  const finishQueue = (reason: string, exitCode: number): QueueOutcome => {
+    for (const pending of pendingTestGaps) {
+      queueRec.record('queue.paused', { batch_id: pending.batch_id, reasons: pending.reasons });
+      pausedCount++;
+    }
+    pendingTestGaps.length = 0;
+    queueRec.record('queue.finished', {
+      reason,
+      batches: batchesRun,
+      paused_count: pausedCount,
+    });
+    return { exitCode, reason, batches: batchesRun, pausedCount };
+  };
+
   // SPEC 12.3: track whether the previous batch had a verdict.downgraded rule=9,
   // for the "consecutive two batches" stop condition.
   let prevBatchRule9Downgraded = false;
@@ -3270,8 +3294,11 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
     if (selected === undefined) {
       // Nothing eligible: exhausted or all remaining are blocked.
       const reason = skipped.length > 0 ? 'exhausted' : 'exhausted';
-      queueRec.record('queue.finished', { reason, batches: batchesRun, paused_count: pausedCount });
-      return { exitCode: EXIT_CODES.PASS, reason, batches: batchesRun, pausedCount };
+      // SPEC 16.36 (v046-b59): pending test_gaps turns the end reason into paused.
+      if (pendingTestGaps.length > 0) {
+        return finishQueue('paused', EXIT_CODES.PAUSED);
+      }
+      return finishQueue(reason, EXIT_CODES.PASS);
     }
 
     currentBatchId = selected.id;
@@ -3318,17 +3345,7 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
     if (outcome.auditResult === 'mismatch') {
       pausedCount++;
       queueRec.record('queue.paused', { batch_id: currentBatchId, reasons: ['audit_mismatch'] });
-      queueRec.record('queue.finished', {
-        reason: 'paused',
-        batches: batchesRun,
-        paused_count: pausedCount,
-      });
-      return {
-        exitCode: EXIT_CODES.PAUSED,
-        reason: 'paused',
-        batches: batchesRun,
-        pausedCount,
-      };
+      return finishQueue('paused', EXIT_CODES.PAUSED);
     }
 
     if (outcome.final === 'PASS') {
@@ -3345,28 +3362,27 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
       };
       const gate = gateDecision(gateInput);
 
-      if (!gate.pass) {
+      // SPEC 16.36 (v046-b59): when `test_gaps` is the only unsatisfied condition,
+      // the batch still counts as passed and the queue continues; its pause is
+      // recorded at queue end. No `queue.gate_passed` (the gate did not open).
+      const onlyTestGaps = gate.reasons.length === 1 && gate.reasons[0] === 'test_gaps';
+      if (onlyTestGaps) {
+        pendingTestGaps.push({ batch_id: currentBatchId, reasons: [...gate.reasons] });
+      } else if (!gate.pass) {
         // SPEC 12.3: stop but PASS stands. Backlog status is already 'passed'.
         pausedCount++;
         queueRec.record('queue.paused', { batch_id: currentBatchId, reasons: gate.reasons });
-        queueRec.record('queue.finished', {
-          reason: 'paused',
-          batches: batchesRun,
-          paused_count: pausedCount,
-        });
-        return {
-          exitCode: EXIT_CODES.PAUSED,
-          reason: 'paused',
-          batches: batchesRun,
-          pausedCount,
-        };
+        return finishQueue('paused', EXIT_CODES.PAUSED);
       }
 
       // SPEC 13.14: record queue.gate_passed when all six gate conditions are met.
-      queueRec.record('queue.gate_passed', {
-        batch_id: currentBatchId,
-        batch_run_id: runId,
-      });
+      // SPEC 16.36: a test_gaps-only result did not open the gate.
+      if (!onlyTestGaps) {
+        queueRec.record('queue.gate_passed', {
+          batch_id: currentBatchId,
+          batch_run_id: runId,
+        });
+      }
 
       // SPEC 12.3: rule 9 consecutive check. Scan the journal for verdict.downgraded
       // rule=9 events for this batch (may have occurred in a prior FIX attempt, not
@@ -3379,17 +3395,7 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
           batch_id: currentBatchId,
           reasons: ['rule9_twice'],
         });
-        queueRec.record('queue.finished', {
-          reason: 'paused',
-          batches: batchesRun,
-          paused_count: pausedCount,
-        });
-        return {
-          exitCode: EXIT_CODES.PAUSED,
-          reason: 'paused',
-          batches: batchesRun,
-          pausedCount,
-        };
+        return finishQueue('paused', EXIT_CODES.PAUSED);
       }
 
       prevBatchRule9Downgraded = thisBatchHadRule9;
@@ -3398,12 +3404,11 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
       // FIX retries, rule 1 retries, and interrupt retries do not count.
       const passedCount = batchesRun.filter((b) => b.verdict === 'PASS').length;
       if (ctx.max !== undefined && passedCount >= ctx.max) {
-        queueRec.record('queue.finished', {
-          reason: 'limit',
-          batches: batchesRun,
-          paused_count: pausedCount,
-        });
-        return { exitCode: EXIT_CODES.PASS, reason: 'limit', batches: batchesRun, pausedCount };
+        // SPEC 16.36 (v046-b59): pending test_gaps turns limit into paused.
+        if (pendingTestGaps.length > 0) {
+          return finishQueue('paused', EXIT_CODES.PAUSED);
+        }
+        return finishQueue('limit', EXIT_CODES.PASS);
       }
       continue;
     }
@@ -3490,12 +3495,7 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
       // Status already updated to 'blocked' inside runBatch when updateBacklogStatus=true.
       // SPEC 16.18: cleanup rescue commits and acceptance tests before finishing.
       await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
-      queueRec.record('queue.finished', {
-        reason: 'blocked',
-        batches: batchesRun,
-        paused_count: pausedCount,
-      });
-      return { exitCode: EXIT_CODES.BLOCK, reason: 'blocked', batches: batchesRun, pausedCount };
+      return finishQueue('blocked', EXIT_CODES.BLOCK);
     }
 
     // SPEC 13.9: FIX with evidence_unavailable cause → don't rerun, don't count fix_max,
@@ -3506,18 +3506,8 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
         batch_id: currentBatchId,
         detail: outcome.evidenceUnavailableCause,
       });
-      queueRec.record('queue.finished', {
-        reason: 'evidence_unavailable',
-        batches: batchesRun,
-        paused_count: pausedCount,
-      });
       ctx.err?.(outcome.evidenceUnavailableCause + '\n');
-      return {
-        exitCode: EXIT_CODES.BLOCK,
-        reason: 'evidence_unavailable',
-        batches: batchesRun,
-        pausedCount,
-      };
+      return finishQueue('evidence_unavailable', EXIT_CODES.BLOCK);
     }
 
     // SPEC 16.21 (v046-b30): rule 9 same head_sha — only look at this run's
@@ -3562,17 +3552,7 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
         }
         // SPEC 16.20: cleanup rescue commits and acceptance tests before finishing.
         await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
-        queueRec.record('queue.finished', {
-          reason: 'rule9_same_head',
-          batches: batchesRun,
-          paused_count: pausedCount,
-        });
-        return {
-          exitCode: EXIT_CODES.BLOCK,
-          reason: 'rule9_same_head',
-          batches: batchesRun,
-          pausedCount,
-        };
+        return finishQueue('rule9_same_head', EXIT_CODES.BLOCK);
       }
     }
 
@@ -3616,11 +3596,6 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
     queueRec.record('escalated', { reason: 'fix_max', batch_id: currentBatchId });
     // SPEC 16.18: cleanup rescue commits and acceptance tests before finishing.
     await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
-    queueRec.record('queue.finished', {
-      reason: 'fix_max',
-      batches: batchesRun,
-      paused_count: pausedCount,
-    });
-    return { exitCode: EXIT_CODES.BLOCK, reason: 'fix_max', batches: batchesRun, pausedCount };
+    return finishQueue('fix_max', EXIT_CODES.BLOCK);
   }
 }
