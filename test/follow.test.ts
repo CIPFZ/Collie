@@ -2095,3 +2095,126 @@ describe('collie follow (SPEC 14.4 / 14.9)', { timeout: 300_000 }, () => {
     expect(state.handledBase).toBe(baseSha);
   });
 });
+
+// ---------------------------------------------------------------------------
+// SPEC 16.34 (v046-b56) / 16.40: the 收工 line is not timed; the notify_*
+// action lines carry the ISO time of their own cycle.
+// ---------------------------------------------------------------------------
+
+describe(
+  '收工 line stays untimed and notify_* action lines carry the cycle time (v046-b63)',
+  { timeout: 300_000 },
+  () => {
+    let box: Sandbox;
+    let baseSha: string;
+    let pinnedDir: string;
+
+    /** A fixed start instant for the injected clock (UTC). */
+    const T0 = Date.UTC(2026, 11, 12, 9, 30, 0);
+    const INTERVAL_SECS = SIXTY_SEC_MS / 1000;
+    /** Long enough that follow returns via 收工, never via the timeout. */
+    const TIMEOUT_SECS = 60 * INTERVAL_SECS;
+
+    beforeEach(async () => {
+      box = await Sandbox.create();
+      baseSha = (await git(box.root, ['rev-parse', 'HEAD'])).trim();
+      pinnedDir = join(box.dir, 'pinned');
+      mkdirSync(pinnedDir, { recursive: true });
+    });
+
+    afterEach(() => {
+      box.dispose();
+    });
+
+    /** Split collected `out` chunks into lines without the trailing newline. */
+    function lines(output: readonly string[]): string[] {
+      return output
+        .join('')
+        .split('\n')
+        .filter((l) => l !== '');
+    }
+
+    it('next.md is 收工: the output has a line that is exactly "follow: 收工"', async () => {
+      box.write('docs/ops/next.md', nextDoneMd(baseSha, 'all done'), box.root);
+      await box.commitAll('ops: next -> done');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+
+      const output: string[] = [];
+      const clock = createFakeClock(T0);
+      const { spawn } = createFakeSpawn();
+
+      const code = await follow({
+        root: box.root,
+        intervalSecs: INTERVAL_SECS,
+        timeoutSecs: TIMEOUT_SECS,
+        now: clock.now,
+        sleep: clock.sleep,
+        spawn,
+        sendNotify: noop,
+        out: (t) => output.push(t),
+        pinnedParentDir: pinnedDir,
+      });
+
+      expect(code).toBe(0);
+      const all = lines(output);
+      expect(all).toContain('follow: 收工');
+      // The 收工 line is the last line and carries no time
+      expect(all[all.length - 1]).toBe('follow: 收工');
+      expect(all.some((l) => l.startsWith('follow: 收工 at='))).toBe(false);
+      expect(all).not.toContain('follow: timeout reached');
+    });
+
+    it('等所有者裁定 then 收工: notify_wait and notify_end lines end with " at=" + the ISO time of their cycle', async () => {
+      box.write('docs/ops/next.md', nextWaitMd(baseSha, 'pick one'), box.root);
+      await box.commitAll('ops: next -> wait');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+
+      const output: string[] = [];
+      const notifications: string[] = [];
+      const clock = createFakeClock(T0);
+      let sleepCount = 0;
+      const sleep = async (ms: number): Promise<void> => {
+        sleepCount++;
+        if (sleepCount === 1) {
+          // After the first cycle (notify_wait), next.md switches to 收工
+          box.write('docs/ops/next.md', nextDoneMd(baseSha, 'all done'), box.root);
+          await box.commitAll('ops: next -> done');
+          await git(box.root, ['push', '-q', 'origin', 'main']);
+        }
+        await clock.sleep(ms);
+      };
+      const { spawn } = createFakeSpawn();
+
+      const code = await follow({
+        root: box.root,
+        intervalSecs: INTERVAL_SECS,
+        timeoutSecs: TIMEOUT_SECS,
+        now: clock.now,
+        sleep,
+        spawn,
+        sendNotify: collector(notifications),
+        out: (t) => output.push(t),
+        pinnedParentDir: pinnedDir,
+      });
+
+      expect(code).toBe(0);
+      expect(notifications.some((n) => n.includes('收工'))).toBe(true);
+
+      const all = lines(output);
+      const waitLines = all.filter((l) => l.startsWith('follow: action=notify_wait'));
+      const endLines = all.filter((l) => l.startsWith('follow: action=notify_end'));
+      expect(waitLines).toHaveLength(1);
+      expect(endLines).toHaveLength(1);
+
+      const cycle1 = new Date(T0).toISOString();
+      const cycle2 = new Date(T0 + SIXTY_SEC_MS).toISOString();
+      expect(waitLines[0]).toBe(`follow: action=notify_wait at=${cycle1}`);
+      expect(waitLines[0]?.endsWith(` at=${cycle1}`)).toBe(true);
+      expect(endLines[0]).toBe(`follow: action=notify_end at=${cycle2}`);
+      expect(endLines[0]?.endsWith(` at=${cycle2}`)).toBe(true);
+
+      // The loop ended on 收工, which is still untimed
+      expect(all[all.length - 1]).toBe('follow: 收工');
+    });
+  },
+);
