@@ -2928,4 +2928,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b64 · r-20261211230457 · PASS
+
+- 时间：2026-12-11T23:24:59.705Z
+- 裁定：规则 10，6 条结束路各一条用例；逐条路去掉补记、改掉次序或计数后，都是对应那条用例变红。只新增了这一个测试文件，没有改 src/，也没有改已有断言。
+- 提交：`bffbbe0`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1805 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/queue-deferred-pause.test.ts` → exit 0，6 passed, 0 failed
+  - `grep -qF "queue end paths flush deferred test_gaps pauses (SPEC 16.36, v046-b64)" test/queue-deferred-pause.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48893207770
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
