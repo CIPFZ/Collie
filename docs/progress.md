@@ -2839,4 +2839,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b60 · r-20261211171639 · PASS
+
+- 时间：2026-12-11T17:48:42.148Z
+- 裁定：规则 10，三处改动都按条目字面做到，钩子、正则、事件字段没动，范围只涉及 splitSimpleCommands，没有改写或删去断言。供 R1 参考：按条目的规矩，`echo ${x:- #}; git push` 里的 `#` 会被当成注释，钩子放行而 bash 会执行 git push（bash 不把 ${…} 里的 # 当注释）；`time -p git push` 同样放行，与『带参数的前缀命令管不到』是同一类。这两条都不是实现偏离条目。
+- 提交：`65bc8f7`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1761 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b60` → exit 0，22 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48837795369
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
