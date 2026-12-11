@@ -114,7 +114,7 @@
 | 116 | v046-b52 | 模板配置的模型改成 claude-opus-5-5 | v046-b48 | passed |
 | 117 | v046-b53 | R2 把 worker 写的 `head_sha` 展开成 40 位再往下传（带情形） | v046-b52 | passed |
 | 118 | v046-b54 | 测试补硬：运行器与 reviewer 的清单是同一份定义；`test_gaps:` 那一行的位置（只改测试） | v046-b51 | passed |
-| 119 | v046-b55 | `bash_deny` 对复合命令的每一段简单命令都查（带情形） | v046-b52 | pending |
+| 119 | v046-b55 | `bash_deny` 对复合命令的每一段简单命令都查（带情形） | v046-b52 | passed |
 | 120 | v046-b56 | `follow` 每圈那一行带上时间（带情形） | v046-b52 | pending |
 | 121 | v046-b57 | `follow` 复用固定版本目录之前先查它完整（带情形） | v046-b56 | pending |
 | 122 | v046-b58 | 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（只改测试） | v046-b53 | pending |

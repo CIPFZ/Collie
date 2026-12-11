@@ -2753,4 +2753,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0（stalled）
+
+### v046-b55 · r-20261211121000 · PASS
+
+- 时间：2026-12-11T12:31:27.682Z
+- 裁定：规则 10，条目 1、2 都做到了，只改了 src/runner/claude.ts，没有违反额外禁止，实验没有查出实现缺口；验收测试有四处拿掉实现也不会失败，列在 test_gaps。另：因为 `)` 不是分界、git 正则末尾要求空白或结尾，`(cd x && git push)` 这种 push 不带参数的写法拦不住，这是 SPEC 16.34 的分界表和不改的正则造成的，供 R1 参考。
+- 提交：`4805a32`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1700 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b55` → exit 0，10 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48780531026
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
