@@ -120,7 +120,7 @@ permission_mode = "bypassPermissions"   # v0.1 裁定，见下
 
 [agent.reviewer]
 model = "claude-opus-5-5"
-allowed_tools = ["Read", "Glob", "Grep", "Bash"]   # 模板现在的缺省值。本项目配置里加了 Write、Edit，让 reviewer 在临时工作目录里写实验（所有者 2026-11-24 同意，16.24、16.32；14.47）；所有者 2026-11-24 的 D16（2026-12-11 定甲）之后由 v046-b62 把缺省值也改成六个工具（16.39）
+allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]   # 模板的缺省值（v046-b62 起，14.52）：reviewer 在用完即删的临时工作目录里写临时实验，不进仓库（16.24、16.32、16.39）；MultiEdit、NotebookEdit 由运行器拿掉（11.2）
 max_turns = 60
 permission_mode = "bypassPermissions"
 bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)", "^\\s*gh\\s"]
@@ -147,6 +147,10 @@ commands = ["npm run lint", "npm run typecheck", "npm test"]
 provider = "github-actions"
 expected_branch = "main"   # 用于核对 CI 实际监听分支，防止「假全绿」
 token_file = "~/.config/collie/github-token"   # 可选。只读 PAT（Actions: read）所在文件，`~` 展开；只有 R2 读它
+
+[env]
+# 交给 agent 子进程的环境变量只留这些（16.38，v046-b61）。不写这一段就是下面这份缺省值（写在代码里）；别的模型网关要带的变量在这里加
+allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*"]
 ```
 
 `token_file`（v02-b04-fix2 后）：`~` 展开为 home；相对路径相对**仓库根**而非进程 cwd（fix3 条目 3 对齐实现，现为 cwd）。
@@ -157,9 +161,9 @@ worker 的事件流会原样落盘（Q5），不能让它看见密钥。
 v04-b06 之前的实现把它当作未配置，悄悄退回匿名查询。
 推荐放在仓库外；若放在 `.collie/` 下，`.collie/github-token` 在 `.gitignore` 与 `collie init` 的忽略清单里。
 
-`[env]`（v046-b61，16.38；所有者 2026-12-11 定 D17 甲）：从这一批起，runner 交给 agent 子进程的环境只留一份允许清单里的变量，清单是配置里可选的一段 `[env] allow = […]`，
-缺省 14 项（`PATH`、`HOME`、`TMPDIR`、`SHELL`、`LANG`、`TERM`、`LC_*`、`*_PROXY`、`*_proxy`、`NO_PROXY`、`IS_SANDBOX`、`SSH_AUTH_SOCK`、`ANTHROPIC_*`、`npm_config_*`），写在代码里；`GITHUB_TOKEN`、`GH_TOKEN` 不论在不在清单里都不传。
-它进了固定版本之后，R1 再把这一段补进上面的配置块。
+`[env]`（v046-b61，16.38；所有者 2026-12-11 定 D17 甲）：runner 交给 agent 子进程的环境只留一份允许清单里的变量，清单是配置里可选的一段 `[env] allow = […]`；`GITHUB_TOKEN`、`GH_TOKEN` 不论在不在清单里都不传。
+v046-b61 于 2026-12-12 通过（14.52），第四十二次队列起进固定版本。代码里的缺省清单在 v046-b69 之前是 14 项，其中模型接口是整类 `ANTHROPIC_*`——第三个实验发现它把起 `follow` 的那个会话额外设的 12 个 `ANTHROPIC_` 变量也传了进去；
+v046-b69 把它收成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 三个名字（上面配置块里写的是收成之后的样子，共 16 项），别的网关要带的变量在配置的 `[env]` 里加。
 
 `permission_mode` 取值 `default` / `acceptEdits` / `bypassPermissions`，省略时沿用 SDK 默认（逐次询问）。
 **v0.1 裁定（v01-b05）：两个角色都用 `bypassPermissions`。** 无人值守下任何「询问」都等于卡死；
@@ -904,6 +908,7 @@ v0.2 期间每轮有两个人工动作：操作员推送 R2 的裁定提交、�
   **补推的唯一条件**（v03-b01 第 1 次运行后收紧）：journal 里最近一条 `verdict.push_failed.sha` 恰好等于当前 `HEAD`，且远端不含它。
   满足才 `push` 一次并记 `verdict.pushed`；`HEAD` 是别的东西（救援提交、worker 未审提交、任何不是裁定提交的 sha）一律不推，
   记 `verdict.push_skipped`（字段 head / reason）。没有 `push_failed` 事件时启动阶段**不执行任何 push**。
+  推送带时限（v046-b68，16.44）：`git push` 超过 `[limits] push_timeout_secs`（缺省 120 秒）被掐掉，按推送失败处理（记 `verdict.push_failed`，`error` 里写明是超时）；「不重试」不变。
   补推必须在 11.3 孤儿检测与 11.4 救援**之前**执行：这个顺序是为了不让这一次补推顺带推上刚做的救援提交（救援提交之后会随别的推送上 main，见 11.4 与 14.31）
   （b01 的实现无条件推送且位于救援之后，下一次真实孤儿救援就会把 wip 提交推上 main）。推送用的 remote 与凭据和 worker 相同（`.git/config`）。
 - **启动时核查上一条裁定提交的 CI**（Q7）：`collie run` 启动阶段，取 journal 里最近一条 `verdict.pushed.sha`，
@@ -1428,6 +1433,7 @@ R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），
 第三十八次队列（2026-12-11）之后：裁定、16.7 第二轮计数的结果、所有者对 D16、D17、D18 的裁定见 14.49；新批次见 16.36~16.39（v046-b59~b62）。
 第三十九次队列（2026-12-11）之后：裁定、D20 的一次性实验见 14.50；新批次见 16.40（v046-b63、b64，只改测试）。从第四十次队列起固定版本带着 v046-b59（D18 的新规则生效）。
 第四十次队列（2026-12-12）之后：裁定、D18 在真实运行里第一次生效、b60 的 worker 改了任务外的文件、测试 agent 与 reviewer 的 `tool.denied` 不进 journal、D20 的第二个实验见 14.51；新批次见 16.41~16.43（v046-b65~b67）。
+第四十一次队列（2026-12-12）之后：裁定、D17 落地后的第三个实验（`ANTHROPIC_*` 整类放行）、R2 的推送卡住 16 分 51 秒、b62 的第五处测试改动见 14.52；新批次见 16.44~16.46（v046-b68~b70）。从第四十二次队列起固定版本带着 v046-b61（agent 的环境按允许清单传）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2924,6 +2930,50 @@ R1 定的与做的：
 - D19、D20、D21 仍等所有者。D20 的数据记进了 `docs/decisions/OPEN.md`；D21 的清单加了第 21 条（worker 的单元测试算不算在「只改 X」之内）。
 - 记一笔、不改：上一轮 b56 的汇报里那段重复是操作员装配脚本的小毛病，内容没有缺，这一轮已经改了写法。
 
+### 14.52 第四十一次队列的裁定；D17 落地，缺省清单里的 `ANTHROPIC_*` 太宽（2026-12-12）
+
+队列 q-20261211195147（由 `collie follow` 起，固定版本 `6c4260a`，`--max 3`，100 分钟，退出码 30）：v046-b61、b62、b63 都是第 1 次 PASS（规则 10）。
+b61 的 reviewer 写了 4 条 `test_gaps`，b62、b63 没有。队列按 16.36 没有停，跑完三批才补记 b61 的 `queue.paused`（`paused_count` 是 1）——D18 第二次生效。
+`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。主分支 CI 全程是绿的（Run 608~618，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库里已有的检查）：lint、类型检查通过；默认时限的全量测试 2 次都是 1793 个全过；三批的验收测试在 HEAD 上通过（b61 17 条、b62 7 条，b63 的是 `test/follow.test.ts` 35 条）；变异检查 `caught 49 survived 0`；
+  受保护路径的改动只有 backlog 的 3 个状态格与 R2 信封提交放进来的验收测试；已有断言只动了 v046-b62 点名的四处，另有一处下面单说，都只换期望值、没有删、没有改松。R1 读了三批的全部改动。
+- 操作员在副本和独立克隆里核对，R1 能从代码与仓库复核的都对上了：b61 撤掉实现 `new` 11 条全红；b62 撤掉实现 `new` 3 条全红，`collie init` 生成的配置里 reviewer 是六个工具；b63 两条新用例各自会红。
+- **这一轮推送卡了两回，都自己接上了，操作员没有伸手。** R2 推 b61 的裁定提交卡了 16 分 51 秒后失败（`verdict.push_failed`，这台机器上第一次）：8 秒后队列起 b62 时，12.1 的补推接上了。
+  b63 的 worker 第一次 `git push` 撞上手册写的 90 秒超时，重推 4 秒成功。手册那两句这一回派上了用场；R2 自己的推送没有时限（下面改：v046-b68）。
+- v046-b60 的钩子这一轮起对测试 agent 和 reviewer 生效：从 stream 文件里数，被拦的命令 0；72 条 Bash 命令用 HEAD 的钩子重放，0 条会被拒。
+
+**v046-b61（运行器交给 agent 的环境变量只留一份允许清单）第 1 次 PASS，带 4 条 `test_gaps`。D17 落地。**
+- **第三个实验（操作员做的，只记名字）：成了。** 用继承下来的环境、HEAD 的 cli 真跑一个带情形的小批次：三个会话各收到同样的 34 个变量名，恰好是缺省清单匹配到的；名字以 `CLAUDE_CODE_`、`TCLAUDE_` 开头的一个都没有，npm 加的别的变量（`npm_lifecycle_*`、`npm_package_*`、`NODE`、`INIT_CWD`）也没有；三个会话都做完，结论 PASS。
+- **缺省清单里的 `ANTHROPIC_*` 是整类放行（实质、轻）。** 这台机器上起 `follow` 的那个会话自己设了 14 个 `ANTHROPIC_` 开头的变量，三个会话全收到了；接口要用的只有 `ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 两个，
+  另外 12 个（`ANTHROPIC_DEFAULT_*_MODEL` 一类、`ANTHROPIC_SMALL_FAST_MODEL`、`ANTHROPIC_CUSTOM_HEADERS`）是那个会话带进来的。D17 的本意是不继承那个会话额外带进来的东西，这一类没做到。清单是 R1 照着实验数据写的，却写成了通配的一类。改：v046-b69。
+- reviewer 的 4 条 `test_gaps` 都成立：缺省清单少一项没有用例红（砍到只剩 `PATH`、`HOME` 也全绿）；`allow = []` 被接受这件事没有用例守；`allow` 的项两头都带 `*`（`*A*`）被接受，运行时却一个变量也匹配不上——16.38 写的是三种写法，这种不合法，是实现对得不严；
+  没有断言交给 SDK 的选项里不多出别的键。前两条和第四条由 v046-b69 的 [保持] 情形守住，第三条由 v046-b69 改掉并守住。
+- 副作用两处，记一笔：agent 的会话记录和自动记忆目录从这一批进了固定版本之后落在 CLI 的缺省位置（`/root/.claude/projects/…`），不再是 `/root/.tclaude/projects/…`；那个会话用环境变量带进来的 `tclaude` 插件不再出现在 agent 的初始化消息里。
+- worker 在 `/tmp` 留了一个试正则用的小脚本（571 字节，没有密钥），手册里写过要自己收走。掌控者已经授权操作员下一轮开跑前删掉，R1 同意。
+
+**v046-b62（模板里 reviewer 的缺省工具加上 `Write`、`Edit`）第 1 次 PASS。** 点名的四个旧用例只改了点名的地方。**worker 另改了一处任务没点名的**：`test/runner-claude.test.ts` 第 143 行附近传给运行器的 `allowedTools`
+从四个换成六个。R1 在条目里写的「这一处不读模板、不受影响」是错的——没有去读那条用例；不改它就失败。worker 逐条列了，reviewer 做实验证实不改就失败、判成条目 2 末句允许的最小改动。处理得对，代码照收。
+**R1 的批次条文自己打架**：条目 2 末句是「别的现有用例因为本批次的改动而失败时，只许做直接要求的最小改动」，「额外禁止」却写「改点名的四个测试文件之外的测试文件」。签发自查加一条：点名允许改写的批次，这两处要写成不打架的。
+另外 `test/reviewer-isolation.test.ts` 的组名 `reviewer-isolation: no write capability` 已经不对了（白名单里现在有写工具），它不在点名里，worker 没动。改名：v046-b70。
+
+**v046-b63（只改测试：`follow` 的几行输出）第 1 次 PASS。** 操作员另查出 `end` 那一圈的动作行（`follow: action=end at=…`）没有用例守。补：v046-b70。
+
+16.7 的补充数据（再一轮）：三批里操作员判 PASS 之后查出 10 条，reviewer 发现或提到了 5 条，没发现 5 条（b61 3 条：`ANTHROPIC_*` 整类放行、两处副作用和卫生；b62、b63 各 1 条）。第三类实验这一轮有得做的是 b61，它做了（两个临时探针）。
+
+判 PASS 之后查出来的 16 条，实质 1 条（轻：`ANTHROPIC_*` 整类放行；操作员列的，R1 都认）。R1 另记自己的四条：
+- b62 的「R1 查过」没有查：写「不读模板、不受影响」之前没有去读那条用例。
+- b62 的条目 2 末句和「额外禁止」字面冲突（上面写了）。
+- 缺省清单把 `ANTHROPIC_*` 写成整类，是 R1 照着「接口要哪几个」的实验数据写的清单，落笔时却图省事写成了通配。
+- 上一轮给 worker 手册加「推送带超时」时，没有回头看 R2 自己的推送有没有时限。
+
+R1 定的与做的：
+- 固定版本前移到 `bd97725`（v046-b63 的裁定提交，与 HEAD 的代码相同，锁文件没变）：从第四十二次队列起，agent 的环境按允许清单传（v046-b61），模板里 reviewer 的缺省工具是六个（v046-b62）。
+- 追加三个批次（16.44~16.46）：v046-b68（R2 和 `follow` 的 `git push` 带时限，不改 12.1 的「不重试」）、v046-b69（缺省清单里 `ANTHROPIC_*` 收成三个名字，`*A*` 拒掉，并用 [保持] 情形守住整份清单）、v046-b70（只改测试：`end` 那一圈的动作行；`reviewer-isolation` 的组名）。
+- SPEC 3.1 的配置块跟着落地情况改了：reviewer 那一行是模板现在的六个工具；`[env]` 一段补进去（16.38 说过等它进了固定版本再补）。
+- 待跑顺序：b64、b65、b66、b67，b68、b69、b70 接在后面。第四十二次队列跑 b64、b65、b66，`批次上限` 填 3。
+- D19、D20、D21 仍等所有者。v046-b61 已经在没有 D20 那四个设置项的情况下跑过了：所有者定了 D20 甲，R1 另签一批。D20 的数据记进了 `docs/decisions/OPEN.md`。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3075,6 +3125,7 @@ v045-b07 的实现比 15.1 宽了几处（操作员读代码指出；第一条 R
 16.7 留的两个问题（另设做实验的角色；体检与完成判据谁先）提请了所有者（`docs/decisions/OPEN.md` 的 D19），R1 的看法是不另设、不提前；缺的那一类实验已写进 `AGENT-reviewer.md` 第 5 节。
 之后的补充数据（第三十九次队列，14.50）：两批 9 条，reviewer 发现或提到了 4 条，没发现 5 条；第三类实验只有一批有得做，它做了。
 再一轮（第四十次队列，14.51）：三批 14 条，reviewer 发现或提到了 6 条，没发现 8 条；第三类实验有得做的两批都做了，b60 的 reviewer 把 28 条命令在真 bash 里对照钩子，查出两条。
+再一轮（第四十一次队列，14.52）：三批 10 条，reviewer 发现或提到了 5 条，没发现 5 条；没发现的最要紧一条（缺省清单里 `ANTHROPIC_*` 整类放行）是操作员做实验查出来的。
 
 ### 16.8 还没有答案、落地时要定的
 
@@ -3723,6 +3774,8 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
   合起来是 0 个 skill、0 个插件、没有自动记忆目录，模型调用通；4 个内置的 agent 没有找到开关。这些开关要不要交给运行器、怎么交，等所有者定 D20；定了甲就并进这一批。
 - `IS_SANDBOX` 不只是放行 root（14.50）：它还改了 CLI 的五处行为（沙箱判定、没有网络时的一道内部环境闸、会话登记表的清理、「不许不沙箱」的判定、接口回 529 时抛不抛过载的错），
   CLI 的文档还写着关键的 `rm` 检查「在认出的沙箱里自动跳过」。只有 R2 以 root 运行时才需要它；不以 root 运行的部署可以从清单里去掉。这台机器上 R2 以 root 运行，提给了所有者（`docs/decisions/OPEN.md` 的 A7）。
+- 落地记录：v046-b61 于 2026-12-12 通过（14.52）。第三个实验说明清单生效、`CLAUDE_CODE_`、`TCLAUDE_` 开头的和 npm 加的别的变量都挡在门外；但 `ANTHROPIC_*` 整类放行，把那个会话额外设的 12 个 `ANTHROPIC_` 变量也传了进去。改：v046-b69（16.45）。
+  reviewer 另查出三处验收测试守不住（整份缺省清单、`allow = []`、两头都带 `*` 的写法——最后这种实现也接受了，与本节写的不符），都并进 v046-b69。
 
 ### 16.39 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（v046-b62）
 
@@ -3731,6 +3784,8 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `templates/collie.toml` 的 `[agent.reviewer]`：`allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]`（次序同本项目配置）；那一段的两条注释改成现状。
 - 用缺省配置的新项目里，reviewer 的提示词从此是「你可以在当前目录里写临时文件做实验」，和手册一致；`MultiEdit`、`NotebookEdit` 仍由运行器拿掉。
 - 钉着模板的四处旧用例跟着改（`test/config.test.ts`、`test/cli.test.ts`、`test/queue-audit.test.ts`、`test/reviewer-isolation.test.ts`），在批次里点名。
+- 落地记录：v046-b62 于 2026-12-12 通过（14.52）。还有第五处：`test/runner-claude.test.ts` 第 143 行附近传给运行器的 `allowedTools` 也读模板，R1 签的时候写了「不读模板、不受影响」，是错的；worker 改了并逐条列出。
+  条目 2 末句和「额外禁止」当时字面冲突，是 R1 的条文毛病。`test/reviewer-isolation.test.ts` 的组名 `reviewer-isolation: no write capability` 已经不对了，改名在 v046-b70。
 
 ### 16.40 测试补硬（三）（四）：`follow` 的几行输出；队列结束时补记 `queue.paused`（v046-b63、b64，只改测试）
 
@@ -3740,6 +3795,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - **v046-b64（v046-b59 的六条结束路）**，新文件 `test/queue-deferred-pause.test.ts`：先让一批以「只带 `test_gaps`」PASS，再分别走审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`。
   每条路一条用例：攒下的那条 `queue.paused` 记在 `queue.finished` 之前、`reasons` 是 `["test_gaps"]`；`paused_count` 把它算进去；退出码和 `queue.finished` 的 `reason` 与没有攒下时相同。
 - 两批都只加不改：不动 `src/`，不改任何已有断言。哪一条路在沙箱里确实造不出来，worker 写明是哪一条，不凑永远通过的用例。
+- 落地记录：v046-b63 于 2026-12-12 通过（14.52）；操作员另查出 `end` 那一圈的动作行没有用例守，补在 v046-b70。v046-b64 还没有跑。
 
 ### 16.41 R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（v046-b65）
 
@@ -3761,3 +3817,25 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `echo "a"# ; git push`、`echo 'a'# ; git push` 拒绝（引号刚结束，`#` 不在词首，不是注释）。
 - `while git push; do break; done`、`until git push; do :; done`、`if false; then :; elif git push; then :; fi`、`if true; then :; else git push; fi` 各拒绝。
 - 两行 `echo a # x`、`git push`：拒绝（注释只吃到行尾，换行仍是分界）。
+
+### 16.44 R2 和 `follow` 的 `git push` 带时限（v046-b68）
+
+依据见 14.52（第四十一次队列里 R2 的一次推送卡了 16 分 51 秒）。带情形，改 R2；只动 `src/git.ts` 的 `push`、它的调用处和配置。
+- 配置加一项可选的 `[limits] push_timeout_secs`，正整数，缺省 120。`push` 跑 `git push` 超过这个时限就把子进程掐掉（先 `SIGTERM`，宽限后 `SIGKILL`），按推送失败处理：抛出的错误信息里写明是超时和时限是多少。
+- R2 的每一处推送（裁定提交、收尾提交、补推）和 `follow` 同步时的两处推送都带上这个时限。
+- 12.1 的其余部分不变：推送失败照旧记 `verdict.push_failed`、不改变本轮结论、不当场重试；补推照旧只在下一次启动、满足条件时做。
+- 只管 `git push`。`git fetch`、`ls-remote` 卡住的风险还在，记一笔，不在这一批里。
+
+### 16.45 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（v046-b69）
+
+依据见 14.52。带情形，改运行器与配置的校验。
+- 缺省清单（16.38）里的 `ANTHROPIC_*` 换成三个名字：`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，共 16 项。别的网关要带的变量在配置的 `[env]` 里加——配置里写了 `ANTHROPIC_*` 仍然照配置来。
+- `allow` 的项两头都带 `*`（`*A*`）不合法，`parseConfig` 报错并指出是哪一项（16.38 原本就只写了三种写法，是实现对得不严）。
+- 用 [保持] 情形守住 v046-b61 的 reviewer 查出的几处：缺省清单的每一项各放一个变量、都要传下去，清单之外的不传；`allow = []` 报错；交给 SDK 的选项不因为这一批多出键。
+- 模板里那段注释跟着改。
+
+### 16.46 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（v046-b70，只改测试）
+
+依据见 14.52。只加不改，不带情形。
+- `test/follow.test.ts`：next.md 是「收工」时，`follow` 输出里有一行以 `follow: action=end at=` 开头、后面是一个 ISO 时间；那一行之后才是 `follow: 收工`。
+- `test/reviewer-isolation.test.ts`：`describe` 的组名 `reviewer-isolation: no write capability` 改成说清现在的样子（白名单里有写工具，隔离靠临时工作目录和事后检查），组里的用例一条不动。

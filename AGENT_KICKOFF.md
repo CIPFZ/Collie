@@ -249,7 +249,7 @@ v0.1 已完成并验证；从 v0.2 起 Collie 用自己开发自己。你不写 
   任一步不对就停下报告，不开跑。v04-b06 生效后 `collie smoke` 会自己查（SPEC 13.9）。
 - **在别的 agent 会话里起 `follow`，它拉起的 agent 会继承那个会话的环境变量。** 2026-12-11 在一台新机器上第一次这样跑：agent 的初始化消息里带着那个会话所属工具的 18 个 skill、
   5 个 agent、3 个插件和一个自动记忆目录（都没有被用到；工具白名单里没有 Skill、Agent 这些工具）。要不要在起 `follow` 时把 `CLAUDE_CODE_PLUGIN_DIRS` 这类变量清掉，
-  等所有者定（`docs/decisions/OPEN.md` 的 D17，SPEC 14.47）；定了再改这里。（所有者 2026-12-11 晚定了 D17 甲，由批次 v046-b61 落地；在它进了固定版本之前照旧。）
+  等所有者定（`docs/decisions/OPEN.md` 的 D17，SPEC 14.47）；定了再改这里。（所有者 2026-12-11 晚定了 D17 甲。v046-b61 已通过，从第四十二次队列起进固定版本：agent 的环境只带允许清单里的变量，会话记录落在 CLI 的缺省位置 `/root/.claude/projects/` 下，不再是 `/root/.tclaude/projects/`。CLI 自带的 skill、agent、插件是 D20 的事，还等所有者。）
 - **到 GitHub 的链路有时会停住几分钟**（2026-12-11：一条 `git push` 卡了 9 分钟，同一条命令里重试 8 秒就成功）。worker 结束回合后在等一条卡住的后台推送时，R2 会按卡死结束这个会话，没有损失，但汇报里会有 `worker.stalled`；
   看到就照实记，不要重跑。worker 手册里已经写了推送卡住时怎么做。
 - **测试 agent、reviewer 被钩子拦下的命令，暂时不进 journal。** `tool.denied` 记进 journal 的只有 worker 的回调，而 worker 没有钩子；测试 agent 和 reviewer 被拦的只在它们各自的 stream 文件里

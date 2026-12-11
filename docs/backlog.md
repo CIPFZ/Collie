@@ -54,9 +54,12 @@
 > next.md 里写固定版本目录的名字时照实算：实现取的是「固定版本」那一行写的那一串 sha 的前 12 位，那一行写 7 位，目录名就是 7 位。
 > R1 签发自查（v046-b57、b60 后，SPEC 14.51）：批次写「本批次只改 X」时，写明 worker 给新加的内部函数补的单元测试算不算在内（b60 的 worker 加了 4 条、却报「无偏离」，reviewer 打了 ✓）。
 > 批次里拿一个可能是短 sha 的值去比 40 位时，写明先解析（b57：next.md 的「固定版本」是 7 位，worker 不自己解析就每圈重建）。让钩子对新的角色生效时，问一句它被拦下的命令记不记得到（`tool.denied` 只有 worker 的回调记进 journal）。
+> R1 签发自查（v046-b61、b62 后，SPEC 14.52）：写「R1 查过：某一处不读模板、不受影响」之前，把那一条用例读一遍（b62：`test/runner-claude.test.ts` 第 143 行就读模板）。
+> 点名允许改写旧用例的批次：条目末句（「现有用例因本批次的改动而失败时只许做最小改动」）和「额外禁止」（「改点名之外的测试文件」）要写成不打架的，后者加上「按条目末句做的最小改动除外，逐条列出」。
+> 写缺省清单、白名单这类「放行哪些」的东西时按需要逐个写名字，不写通配的一类（b61 的 `ANTHROPIC_*` 把那个会话带来的 12 个变量也放了进去）。往配置里加一个带缺省值的可选项时，查一遍 `test/config.test.ts` 的 `has the limits of SPEC 3.1` 有没有整份比较。
 
 更新时间：2026-12-11
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；队列从 v046-b61 起，固定版本 `6c4260a`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；队列从 v046-b64 起，固定版本 `bd97725`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -133,6 +136,9 @@
 | 129 | v046-b65 | R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（带情形） | v046-b43, v046-b55 | pending |
 | 130 | v046-b66 | 测试补硬（五）：固定版本目录的三处（只改测试） | v046-b57 | pending |
 | 131 | v046-b67 | 测试补硬（六）：`bash_deny` 分段的三处（只改测试） | v046-b60 | pending |
+| 132 | v046-b68 | R2 和 `follow` 的 `git push` 带时限（带情形） | v046-b44, v046-b59 | pending |
+| 133 | v046-b69 | 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（带情形） | v046-b61 | pending |
+| 134 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -3157,4 +3163,129 @@ v046-b60 给 `bash_deny` 的分段补了三处。它的 reviewer 做实验查出
 额外禁止：
 - 改动任何受保护路径；改 `src/` 下任何文件；改 `test/runner-claude.test.ts` 之外的文件
 - 改写或删去任何已有断言；把新用例写成永远通过的
+- 新增依赖
+
+## v046-b68 R2 和 `follow` 的 `git push` 带时限（带情形）
+
+优先级：132　依赖：v046-b44, v046-b59
+
+第四十一次队列里，R2 推一个裁定提交在 ssh 链路上卡了 16 分 51 秒才失败（SPEC 14.52）。`git push` 没有时限，卡多久全看链路。worker 的手册已经让推送带超时，R2 自己的和 `follow` 的还没有。
+这一批给它们加时限；推送失败之后的做法（记 `verdict.push_failed`、不改变本轮结论、不当场重试、下一次启动满足条件才补推，SPEC 12.1）不变。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b68/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 沙箱配置里 `[limits] push_timeout_secs = 1`（已提交）；远端换成一个只让推送挂住的外部助手（`git fetch`、`git ls-remote` 照常，`git push` 一直不返回）；带 `--continue` 的队列跑一批不带 `test_gaps` 的 PASS 批次：这一批的结论照常是 PASS、队列的退出码照常是 0；journal 里有 1 条 `verdict.push_failed`，`error` 里有 `timed out`；从 `reviewer.finished` 到 `run.finished` 不到 60 秒
+- S2 [新] 同样的配置，远端换成一个立刻以失败退出的地址：journal 里有 1 条 `verdict.push_failed`，`error` 里没有 `timed out`——和现在一样
+- S3 [新] 直接调用 `src/git.ts` 的 `push`，远端是一个挂住的地址，时限传 200 毫秒：抛出的错误（`GitError`）的信息里有 `timed out` 和 `200`；从调用到抛出不到 10 秒；调用返回之后没有留下那个挂住的子进程
+- S4 [新] 用 vitest 的 `vi.mock` 把 `src/follow.ts` 用到的 `push` 换成记录参数、立刻成功的替身；沙箱配置 `push_timeout_secs = 7`；`follow --once`，此时本地有领先、还没推上去的汇报提交：替身收到的那一次（或几次）调用，时限参数都是 7000 毫秒
+- K1 [保持] 远端是本地的一个裸仓库、配置里不写 `push_timeout_secs`：推送照常成功，journal 里是 `verdict.pushed`，与现在相同
+- K2 [保持] 配置里不写 `push_timeout_secs` 时它是 120 秒（`parseConfig` 读模板配置得到的 `limits.push_timeout_secs` 是 120）；写 0、负数、小数，`parseConfig` 都报错
+- K3 [保持] 推送失败之后的做法不变：结论和退出码不受影响；下一次 `collie run` 启动时，journal 里最近一条 `verdict.push_failed.sha` 等于当前 `HEAD` 才补推（v03-b01 起的那几条用例照旧通过）
+
+接口：
+- `src/git.ts` 导出的 `push(cwd, remote, branch)`（现在只是 `git(cwd, ['push', …])`）和跑 git 命令的 `git(cwd, args)`；R2 的调用处在 `src/run.ts`，`follow` 的在 `src/follow.ts` 的 `syncWithRemote`
+- 配置：`src/schema/index.ts` 的 `LimitsSchema`（`smoke_max_secs` 是最近加的一个可选项，缺省值在代码里，照它的写法）；`follow` 里已经有 `loadConfig`
+- 沙箱里换远端地址：`git(box.root, ['remote', 'set-url', 'origin', …])`；改沙箱配置照以前的办法（`box.read('.collie/collie.toml')`、`box.write`、`box.commitAll`）；立刻失败的远端照 `test/follow.test.ts` 里推送失败的那几条用例
+- 只让推送挂住的远端可以用 git 的外部助手写法 `ext::<命令>`：git 先后把 `capabilities` 和 `connect git-receive-pack …`（推送）或 `connect git-upload-pack …`（取、`ls-remote`）两行交给它，它照第二行决定是挂住还是转给对应的 git 命令。这条确实搭不出来的话，在 `MAP.md` 里写明卡在哪，不要凑一条永远通过的用例
+- S4 里替身的写法：用 vitest 的 `vi.mock` 把 `src/git.ts` 模块里的 `push` 换成记录参数、立刻成功的替身，别的导出保留原样（`importActual`）；`follow --once` 的搭法照 `test/follow.test.ts` 第一条用例，本地领先的那个提交照它「推送失败」那几条用例的办法造
+
+条目：
+1. 读 SPEC 12.1 里推送那几行与 16.44。`src/schema/index.ts`：`LimitsSchema` 加可选的 `push_timeout_secs`（正整数，缺省 120，注明 SPEC 小节号）。`src/git.ts`：`push` 多一个可选的参数（时限，毫秒）；`git push` 超过时限就把子进程掐掉（先 `SIGTERM`，宽限之后 `SIGKILL`），按失败处理，抛出的错误信息里写明是超时和时限是多少。
+2. 读 16.44。`src/run.ts` 的 7 处推送和 `src/follow.ts` 的 2 处推送都带上配置里的时限。推送之后的记账（`verdict.pushed`、`verdict.push_failed`、通知、`follow.json`）不变。
+3. 点名允许改写的旧用例，在「偏离或疑问」里列出：`test/config.test.ts` 的 `has the limits of SPEC 3.1`，期望对象里加一行 `push_timeout_secs: 120`。
+
+本批次只改 `src/git.ts`、`src/run.ts`、`src/follow.ts`、`src/schema/index.ts`，加上条目 3 点名的那一处；可以给新加的内部函数补单元测试，放在对应的现有测试文件里，只加不改，在「偏离或疑问」里逐条列出（不算证据）。
+别的现有用例因为本批次的改动而失败时：只许做直接要求的最小改动，不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准的，才停下不改，写明是哪一条。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b68` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`SPEC.md`）；改动 `src/git.ts`、`src/run.ts`、`src/follow.ts`、`src/schema/index.ts` 之外的 `src/` 文件；在模板里加成真的键
+- 给 `git fetch`、`ls-remote` 或别的 git 命令加时限（只管 `git push`）；当场重试；改变 12.1 里推送失败之后的任何做法（记账、退出码、补推的条件）
+- 时限到了不掐子进程，或者掐掉之后留下挂着的进程
+- 为了让测试过而删除或跳过任何测试；点名之外、上面那一句允许的范围之外，改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；在测试结束后留下挂住的子进程；新增依赖
+
+## v046-b69 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（带情形）
+
+优先级：133　依赖：v046-b61
+
+v046-b61 让运行器只把允许清单里的环境变量交给 agent。第四十一次队列之后的实验查出：缺省清单里模型接口写的是整类 `ANTHROPIC_*`，这台机器上起 `follow` 的那个会话自己设的另外 12 个 `ANTHROPIC_` 变量也跟着传给了 agent，接口要用的只有两个（SPEC 14.52、16.45）。
+reviewer 另查出三处：缺省清单少一项没有用例红；`allow = []` 被接受这件事没有用例守；`allow` 的项两头都带 `*`（`*A*`）被接受、运行时却一个变量也匹配不上（16.38 写的只有三种写法，是实现对得不严）。这一批把模型接口收成三个名字、把两头都带 `*` 的拒掉，并用 [保持] 情形守住整份清单。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b69/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 配置就是 `templateConfig()`（没有 `env` 这一段）；跑之前往 `process.env` 里放进 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`ANTHROPIC_DEFAULT_OPUS_MODEL`、`ANTHROPIC_SMALL_FAST_MODEL`、`ANTHROPIC_CUSTOM_HEADERS`（跑完恢复原样）；以角色 `worker` 跑一次：替身 `query` 收到的 `options.env` 里有前三个，没有后三个
+- S2 [新] 用 `parseConfig` 读一份 `[env]` 的 `allow` 是 `["*A*"]` 的配置：抛错，信息里有 `*A*`
+- K1 [保持] 配置就是 `templateConfig()`；往 `process.env` 里给缺省清单的每一项各放一个变量——`PATH`、`HOME`、`TMPDIR`、`SHELL`、`LANG`、`TERM` 用它们本来的值，另放 `LC_ALL`、`HTTP_PROXY`、`http_proxy`、`NO_PROXY`、`IS_SANDBOX`、`SSH_AUTH_SOCK`、`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`npm_config_REGISTRY`（跑完恢复原样）——再放几个清单之外的：`npm_lifecycle_event`、`npm_package_name`、`NODE`、`INIT_CWD`，和一个名字以 `CLAUDE_CODE_` 开头的变量；以角色 `worker` 跑一次：`options.env` 里前一组每一个都在，后一组一个都不在。把缺省清单的任何一项拿掉，这条用例必须失败
+- K2 [保持] 用 `parseConfig` 读一份 `[env]` 的 `allow` 是 `[]` 的配置：抛错
+- K3 [保持] 配置里写了 `env` 时照配置来：`allow` 是 `["ANTHROPIC_*"]` 时，`ANTHROPIC_DEFAULT_OPUS_MODEL` 传下去
+- K4 [保持] 三个角色各跑一次：交给 SDK 的选项的键恰好是现有代码给的那些（照 `src/runner/claude.ts` 里现在的 `queryOptions` 列：`settingSources`、`model`、`maxTurns`、`systemPrompt`、`tools`、`allowedTools`、`cwd`、`abortController`、`permissionMode`、`allowDangerouslySkipPermissions`、`env`、`spawnClaudeCodeProcess`；测试 agent 和 reviewer 另有 `hooks`，reviewer 另有 `disallowedTools`；次序不限）。这一批不给选项加键，也不去掉键
+- K5 [保持] `process.env` 里有 `GITHUB_TOKEN`、`GH_TOKEN`：`options.env` 里没有它们
+
+接口：
+- `src/runner/claude.ts` 导出的 `ClaudeRunner`、`ClaudeQuery`、`ClaudeQueryParams`、`DEFAULT_ENV_ALLOW`（缺省清单）和判断一项配不配得上一个变量名的内部函数；替身 `query` 与 `scripted` 照 `test/runner-claude.test.ts` 开头；`options.env` 是替身收到的选项里的 `env`
+- 配置：`src/schema/index.ts` 导出的 `CollieConfig`、`parseConfig`、`ENV_ALLOW_ITEM_PATTERN`（`allow` 每一项的写法）；模板配置用 `test/support/template-config.ts` 的 `templateConfig()`；往 `process.env` 里放变量、跑完恢复，照 `test/runner-claude.test.ts` 的 `options.env does not contain GITHUB_TOKEN or GH_TOKEN`
+- 写法与缺省清单见 SPEC 3.1 的 `[env]` 一段（收成之后是 16 项）与 16.38、16.45
+
+条目：
+1. 读 SPEC 3.1 里 `[env]` 那一段与 16.45。`src/runner/claude.ts` 的缺省清单（`DEFAULT_ENV_ALLOW`）：`ANTHROPIC_*` 换成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，共 16 项；清单上面那段说明跟着改。`templates/collie.toml` 里 `[env]` 那段注释中的缺省清单跟着改（仍然是注释，不加成真的键）。
+2. 读 16.38、16.45。`src/schema/index.ts`：`allow` 的项两头都带 `*` 的不合法——只许完整的名字、以 `*` 结尾、以 `*` 开头三种；报错时指出是哪一项。
+3. 不改别的文件，不改 `.collie/collie.toml`。R1 查过：`test/acceptance/v046-b61/` 里没有一条用例往 `process.env` 放 `ANTHROPIC_` 开头的变量，也没有一条断言缺省清单的内容；`test/config.test.ts` 没有断言缺省清单。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/runner/claude.ts`、`src/schema/index.ts`、`templates/collie.toml`（只改那段注释）；可以给新加或改动的内部函数补单元测试，放在对应的现有测试文件里，只加不改，在「偏离或疑问」里逐条列出（不算证据）。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b69` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`SPEC.md`）；改动 `src/runner/claude.ts`、`src/schema/index.ts` 之外的 `src/` 文件；在模板里加成真的键
+- 改动缺省清单里其余 13 项；把 `GITHUB_TOKEN`、`GH_TOKEN` 传给 agent；改 `spawnClaudeCodeProcess` 钩子里去掉这两个的做法
+- 改动交给 SDK 的其他选项；只给某一个角色做；只给某一个项目做（缺省清单写在代码里，别的项目也要用）
+- 让 `PATH`、`HOME` 的值被改写或拼接；升 `SCHEMA_VERSION`；新增依赖
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 为了让验收命令通过而改注释或字面（铁律 26）
+- 测试里拉起真实的 runner 或真实网络请求；在 `process.env` 里留下测试放的变量
+
+## v046-b70 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试）
+
+优先级：134　依赖：v046-b63, v046-b62
+
+两处小的（SPEC 14.52、16.46）。v046-b63 给「收工」那一行和 `notify_*` 两圈的行补了用例，`end` 那一圈的动作行（`follow: action=end at=…`）还是没有用例守：拿掉时间、甚至整行不打印，全量测试照样全过。
+v046-b62 之后模板里 reviewer 的工具带 `Write`、`Edit`，`test/reviewer-isolation.test.ts` 的组名 `reviewer-isolation: no write capability` 已经不对了。这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 16.46。`test/follow.test.ts` 加一条用例，`describe` 的标题是 `follow end action line is printed and timed before 收工 (v046-b70)`：`docs/ops/next.md` 是「收工」（`handledBase` 已经等于基准提交，所以这一圈的动作是 `end`），注入的时钟从一个固定的时刻起算；输出里有一行以 `follow: action=end at=` 开头、后面是那一刻的 ISO 时间，它的下一行恰好是 `follow: 收工`。把 `src/follow.ts` 里打印动作行那一句拿掉、或者只让 `end` 那一圈不打印，这条用例必须失败。
+2. `test/reviewer-isolation.test.ts`：`describe('reviewer-isolation: no write capability', …)` 的组名改成说清现在的样子（比如 `reviewer-isolation: write tools only for the scratch worktree`）；组里的用例和断言一条不动。
+3. 只加不改（第 2 条只改一个组名）：不改任何已有断言，不动 `src/` 下任何文件。R1 查过：`test/follow.test.ts` 里没有用例断言 `action=end`；那个组名在别的测试文件里没有被引用。
+
+本批次只改 `test/follow.test.ts`、`test/reviewer-isolation.test.ts`。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这两个测试文件通过 | `npm test -- test/follow.test.ts test/reviewer-isolation.test.ts` | exit 0 |
+| 新的一条用例在 | `grep -qF "follow end action line is printed and timed before 收工 (v046-b70)" test/follow.test.ts` | exit 0 |
+| 旧的组名不在了 | `! grep -qF "reviewer-isolation: no write capability" test/reviewer-isolation.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；改这两个文件之外的文件
+- 改写或删去任何已有断言（改一个 `describe` 的组名不算）；把新用例写成永远通过的
 - 新增依赖
