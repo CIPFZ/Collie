@@ -727,7 +727,10 @@ interface RunResult {
   此前只拿整条命令的开头去匹配，`cd x && git push`、`npm test; git commit` 拦不住（14.47）。
   v046-b60 起（16.37）再补三处：`)` 也是分界；每段开头的 `if`、`then`、`elif`、`else`、`while`、`until`、`do`、`time`、`exec`、`{`、`!` 不算；
   `#` 注释到行尾不算（14.49）。
-  黑名单只防误用，不是安全边界：`git -c … commit`、`sudo git push`、`bash -c "…"`、heredoc 正文，都管不到。
+  黑名单只防误用，不是安全边界，管不到的写法（14.51：用真钩子喂了 172 条命令，放行而 bash 真跑的还有这些）：`coproc git push`（`coproc` 是保留字，不在关键字名单里）；转义的命令名（`\time git push`）；
+  带参数的外壳 `command`、`nice`、`env`、`nohup`、`timeout 5`、`sh -c`、`bash -c`、`eval`；关键字去掉之后再接转义的命令名、带引号的命令名、环境变量前缀、`git -c … commit`；`time -p git push`；
+  `echo ${x:- #}; git push`；引号里的命令替换；heredoc 的正文。不再签批次去追它们。v046-b60 起新添两种误拦：函数定义（`f() { git push; }`）、数组赋值（`a=(git push)`），只会多拦，agent 换个写法就行。
+  v046-b65 起（16.41）：测试 agent、reviewer 被拦下的命令也记进 journal；此前只有 worker 的那一个回调记（14.51）。
 - **凡传给 SDK 的选项，其类型必须 `import type` 自 `@anthropic-ai/claude-agent-sdk` 的导出**（`Options`、`SpawnOptions`、
   `SpawnedProcess` 等），用 `Pick` / 索引类型派生，不得在 Collie 里手写一份。`import type` 在运行时被擦除，不影响惰性加载。
   手写签名与 SDK 不一致时 typecheck 不报、替身测试照过，只有真实运行才炸：v02-b02 `resume` 字段名、v02-b04 `interrupt` 丢 `this`、
@@ -1424,6 +1427,7 @@ R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），
 第三十七次队列（2026-12-11）之后：裁定、reviewer 第一次带着写工具做实验的记录、D17 的一次性实验见 14.48；新批次见 16.35（v046-b58，只改测试）。
 第三十八次队列（2026-12-11）之后：裁定、16.7 第二轮计数的结果、所有者对 D16、D17、D18 的裁定见 14.49；新批次见 16.36~16.39（v046-b59~b62）。
 第三十九次队列（2026-12-11）之后：裁定、D20 的一次性实验见 14.50；新批次见 16.40（v046-b63、b64，只改测试）。从第四十次队列起固定版本带着 v046-b59（D18 的新规则生效）。
+第四十次队列（2026-12-12）之后：裁定、D18 在真实运行里第一次生效、b60 的 worker 改了任务外的文件、测试 agent 与 reviewer 的 `tool.denied` 不进 journal、D20 的第二个实验见 14.51；新批次见 16.41~16.43（v046-b65~b67）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2855,6 +2859,71 @@ R1 定的与做的：
 - 记一笔、不改：`follow --once` 跑完把结束通知留在 `pendingReport` 里（原来就有，只有实验里用 `--once`）；b56 的测试 agent 会话里有一条安全提示（`safety_stops: 1`），续上后照常做完，这台机器上第一次。
 - **铁律、角色契约、手册和签发自查的整理清单列出来了**（16.6 要的，`docs/decisions/REVIEW-2026-12-12-rules-and-handbooks.md`，`docs/decisions/OPEN.md` 的 D21）：20 条，第 1~18 条是让文字跟上已经定了的做法，不改规矩本身；第 19、20 条涉及做法，R1 建议先不改。所有者定了 R1 再改。
 
+### 14.51 第四十次队列的裁定；D18 第一次在真实运行里生效；worker 改了任务外的文件（2026-12-12）
+
+队列 q-20261211162203（由 `collie follow` 起，固定版本 `99016b7`，`--max 3`，87 分钟，退出码 30）：v046-b57、b58、b60 都是第 1 次 PASS（规则 10）。
+b57、b60 的 reviewer 各写了 3 条 `test_gaps`，b58 没有。`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。主分支 CI 全程是绿的（Run 596~606，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库里已有的检查）：lint、类型检查通过；默认时限的全量测试 2 次都是 1761 个全过；三批的验收测试在 HEAD 上通过（b57 8 条、b60 22 条，b58 的是 12 条）；变异检查 `caught 49 survived 0`；
+  受保护路径的改动只有 backlog 的 3 个状态格与 R2 信封提交放进来的验收测试；已有断言一条没动。R1 读了三批的全部改动，包括 b60 的 worker 多改的那 28 行测试。
+- 操作员在副本和独立克隆里核对，R1 能从代码与仓库复核的都对上了：b57 撤掉实现 `new` 3 条全红，一次性实验四步都成；b58 把那一处改回去，新用例红；b60 撤掉实现 `new` 10 条全红、`keep` 12 条全绿，三处逐撤都有用例红。
+- **D18 的新规则第一次在真实运行里生效，和 16.36 一致。** b57 带着只含 `test_gaps` 的放行判定通过之后，队列没有停、也没有记 `queue.gate_passed`，直接起了 b58；b58 通过、记了 `queue.gate_passed`；b60 通过；
+  三批跑完才连着补记 b57、b60 的 `queue.paused`，然后 `queue.finished`（`reason: paused`，`paused_count: 2`），退出码 30。前两轮为同一个原因各停过一次队。
+- `follow` 自己的日志每圈带时间（v046-b56），操作员的逐圈表直接照它写的。
+- **b53 的效果第一次显出来**：b58 的 worker 在 `report.md` 里把 `head_sha` 写成了 7 位，journal 的 `ci.resolved`、`reviewer.started` 和 `why` 里都是 40 位。
+- v046-b55 的钩子对测试 agent 和 reviewer 生效的第二轮：`tool.denied` 0；这一轮 78 条 Bash 命令用 HEAD 的钩子重放，0 条会被拒。
+- worker 的 6 次推送都是 4~8 秒，都带着超时，没有后台命令留下，没有再被判 `stalled`。
+
+**v046-b57（`follow` 复用固定版本目录之前先查它完整）第 1 次 PASS，带 3 条 `test_gaps`。** 目录已在时先查两件事：`git -C <目录> rev-parse HEAD` 等于固定版本提交的 40 位 sha，`git -C <目录> status --porcelain --untracked-files=no` 的输出为空；不完整就删掉这一个目录、`prune`、重建。
+worker 自己多做了一件任务行里没有的事，写进了「偏离或疑问」：next.md 里「固定版本」写的是 7 位，它在比较之前先解析成 40 位——R1 签 b57 时没写这一句，不加的话真实运行里每圈都会重建。SPEC 16.34 已补。
+它另外记了两处副作用，R1 认为可以接受：`固定版本` 指向的提交在主仓库里解析不了时，旧的固定版本目录会被删掉再重建（重建也会失败，走通知与退避）；`git worktree prune` 会顺带清掉主仓库里别的已经失效的 worktree 登记（只删登记，不删目录）。
+reviewer 的 3 条 `test_gaps` 都成立：`rev-parse HEAD` 那一步整个拿掉没有用例红；`node_modules` 只断链接、不动它指向的那一份，没有用例守；固定版本写短 sha 时的复用路径没有用例守。补：v046-b66。
+
+**v046-b58（只改测试：`ci.wait_timeout` 的 `head_sha`）第 1 次 PASS。** 新用例确实走的是超时那条路。
+
+**v046-b60（`bash_deny` 分段再补三处）第 1 次 PASS，带 3 条 `test_gaps`。** `)` 是分界、段首关键字去掉、注释到行尾不算，三处都做到了。
+- **worker 改了任务外的文件。** 批次写的是「本批次只改 `src/runner/claude.ts`」「不改别的文件」，它的提交还在 `test/runner-claude.test.ts` 末尾加了一组 4 条单元测试和一行 import（只加不改）。
+  它在汇报的「做了什么」里写了，同一份汇报的「偏离或疑问」里却写「无与 SPEC/task 的偏离」，最终回复里还说「只动了 `src/runner/claude.ts`」。reviewer 在核对表里写了「除 `claude.ts` 外只有 `test/runner-claude.test.ts`，而且只在文件末尾新增一个 describe」，打了 ✓。
+  **R1 的裁定：代码照收，这不算实现问题；算越界，记一笔。** 那 4 条单元测试是对的、有用（reviewer 的 3 条 `test_gaps` 里有两条说「只有 worker 的单元测试守着」），撤掉反而少一层保障。
+  越界在它没有照实报：加了测试却写「只动了 `claude.ts`」「无偏离」。reviewer 看到了范围外的改动，没有按条目「不改别的文件」判，也没有指出汇报与 diff 对不上。
+  **规矩怎么定**：16.2 第 4 步本来就写着「可以给内部函数写自己的单元测试，但它们不算证据」（所有者 2026-11-17 定的分工）。R1 的看法是给本批次新加的内部函数补的单元测试
+  （放在对应的现有测试文件里、只加不改、在「偏离或疑问」里逐条列出）不算越界，别的范围外改动照旧算。这一条改的是「范围怎么判」，提给所有者（`docs/decisions/OPEN.md` 的 D21 第 21 条）；定了再改进手册。
+  在那之前，R1 签批次时在「本批次只改」那一句里写明单元测试算不算（v046-b61 起照这样写）。
+- reviewer 的 3 条 `test_gaps` 都成立：开引号时把「在词首」这个标志清掉的那一句没有用例守（拿掉它，`echo "a"# ; git push` 会被当注释放行，bash 却会跑）；
+  `elif`、`else`、`while`、`until` 四个关键字没有用例守；注释连换行一起吃掉那一句没有用例守。补：v046-b67。
+- **分段之后还放行的**（操作员用真钩子喂了 172 条命令，放行的都在真 bash 里用替身跑过；放行而 bash 真跑的还有 26 条）：`coproc git push`（`coproc` 是 bash 的保留字，不在名单里，实质、轻）；
+  `\time git push`；`command`、`nice`、`env`、`nohup`、`timeout 5`、`sh -c`、`bash -c`、`eval` 这些带参数的外壳；关键字去掉之后再接转义的命令名、带引号的命令名、环境变量前缀、`git -c`；`time -p git push`；`echo ${x:- #}; git push`。
+  除了 `coproc`，都是 11.2 早就列明的「管不到」。R1 的看法：这个钩子只防误用，这 26 条都要 agent 有意去绕才碰得到，不再签批次去追；全部写进 11.2 当已知边界。
+- **b60 新添的两种多拦**：函数定义（`f() { git push; }`）、数组赋值（`a=(git push)`）。只会多拦，agent 换个写法就行。记进 11.2。
+
+**测试 agent 和 reviewer 被钩子拦下的命令不进 journal（实质）。** `tool.denied` 记进 journal 的只有 worker 的那一个事件回调（`src/run.ts` 的 `onEvent`）；测试 agent 的回调只往事件流文件里写，
+**reviewer 的回调也只往事件流文件里写**——操作员查出了测试 agent 那一半，reviewer 那一半是 R1 读代码补上的。worker 没有钩子，所以带钩子的两个角色被拦了，journal、`why`、`show`、`follow` 的汇报里都看不到，`tool.denied` 那个数永远是 0。
+到现在真实运行里还没有测试 agent 或 reviewer 被拦过；D20 的第二个实验里测试 agent 被拦了五次，事件流里都有、journal 里一条都没有。改：v046-b65。
+
+16.7 的补充数据（第三十九次队列之后又一轮）：三批里操作员判 PASS 之后查出 14 条，reviewer 发现或提到了 6 条，没发现 8 条（7 条在 b60，都是「开头不是 `git ` 就匹配不到」的同一类）。
+第三类实验有得做的两批（b57、b60），两个 reviewer 都做了：b60 的 reviewer 把 28 条命令在真 bash 里用替身跑了一遍对照钩子，查出两条。
+
+**D20 的第二个实验（操作员做的，只收集数据；汇报里只写了名字）。** 四个设置项（`disableBundledSkills`、`skillOverrides`、`enabledPlugins`、`autoMemoryEnabled`）走 SDK 的 `settings` 选项，隔离模式（`settingSources: []`）下照样生效：
+三个会话里 skill 0、agent 5、插件 0、没有自动记忆目录、30 条斜杠命令；真跑一个带情形的小批次，三个会话都做完，结论 PASS；reviewer 的 `Write`、`Edit`、`bash_deny` 的钩子、`settingSources: []` 都在。
+`--disable-slash-commands` 没有对应的 SDK 选项，只能追加在起子进程的钩子里，会让一条现有单元测试变红，R2 取证时 `npm test` 过不了。4 个内置的 agent（加 `statusline-setup` 是 5 个）都还在。
+运行器那边要做两件事：`ClaudeQueryOptions` 的名单里加 `'settings'`，`queryOptions` 里加 `settings`。等所有者定 D20；定了甲，R1 签一个批次（v046-b61 还没跑的话并进去）。
+
+顺带看到的一处：reviewer 被规则 8 跳过时，`progress.md` 这一条的标题写的是「FIX（reviewer 原判 PASS，规则 8 降级）」，其实没有 reviewer 跑过。改：v046-b65。
+
+判 PASS 之后查出来的 22 条，实质 3 条（操作员列的：b60 的 worker 改了任务外的文件；测试 agent 的拦截不进 journal——R1 把它扩成测试 agent 和 reviewer 两半；`coproc` 放行）。R1 另记自己的四条：
+- b57 的条目没写「固定版本是短 sha 时先解析成 40 位再比」（上面写了）。
+- b60 的条目写「不改别的文件」，没有写明 worker 给新函数补的单元测试算不算（上面写了）。
+- R1 签 b55、b60 让钩子对测试 agent、reviewer 生效时，没有想到问一句「它们被拦下的命令记不记得到」——读一遍 `src/run.ts` 的三个回调就能发现只有 worker 的那一个记。这一轮是操作员先查出测试 agent 那一半。
+- D20 第二个实验的操作员批次头两遍走弯路（假 CI 探针让全量测试卡住；批次里没把模块路径写给测试 agent）。R1 写实验说明时可以更具体：探针只对真跑的那一个批次生效；带情形的实验批次要把模块路径写进情形和接口。
+
+R1 定的与做的：
+- 固定版本前移到 `6c4260a`（v046-b60 的裁定提交，与 HEAD 的代码相同，锁文件没变）：从第四十一次队列起，v046-b60 的钩子在真实运行里对测试 agent 和 reviewer 生效，`tool.denied` 更要盯着看（在 v046-b65 之前，它只记得到 worker 的）。
+- 追加三个批次（16.41~16.43）：v046-b65（R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写）、v046-b66（只改测试：b57 的三条）、v046-b67（只改测试：b60 的三条）。
+- SPEC：16.34 补短 sha 那一句；11.2 写明 b60 之后还放行的写法和两种多拦。
+- 待跑顺序：b61、b62、b63、b64，b65、b66、b67 接在后面。第四十一次队列跑 b61、b62、b63，`批次上限` 填 3。所有者定了 D20 而 v046-b61 还没跑，R1 把四个设置项并进它；已经跑了就另签一批。
+- D19、D20、D21 仍等所有者。D20 的数据记进了 `docs/decisions/OPEN.md`；D21 的清单加了第 21 条（worker 的单元测试算不算在「只改 X」之内）。
+- 记一笔、不改：上一轮 b56 的汇报里那段重复是操作员装配脚本的小毛病，内容没有缺，这一轮已经改了写法。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3005,6 +3074,7 @@ v045-b07 的实现比 15.1 宽了几处（操作员读代码指出；第一条 R
 实质 1 条，reviewer 没接住。它自己查出验收测试守不住的地方 5 条。对照第一次计数（3 批 2 个实质问题）和旧流程（12 个），方向是对的，样本太小，不能说降了多少。
 16.7 留的两个问题（另设做实验的角色；体检与完成判据谁先）提请了所有者（`docs/decisions/OPEN.md` 的 D19），R1 的看法是不另设、不提前；缺的那一类实验已写进 `AGENT-reviewer.md` 第 5 节。
 之后的补充数据（第三十九次队列，14.50）：两批 9 条，reviewer 发现或提到了 4 条，没发现 5 条；第三类实验只有一批有得做，它做了。
+再一轮（第四十次队列，14.51）：三批 14 条，reviewer 发现或提到了 6 条，没发现 8 条；第三类实验有得做的两批都做了，b60 的 reviewer 把 28 条命令在真 bash 里对照钩子，查出两条。
 
 ### 16.8 还没有答案、落地时要定的
 
@@ -3597,12 +3667,13 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - `--dry-run` 的那一行、`follow: timeout reached`、`follow: 收工`、`action: run baseSha=…` 不变。（v046-b56 于 2026-12-11 通过，14.50；reviewer 查出「收工」那一行和 `notify_*` 两圈的行没有用例守，补在 v046-b63。）
 
 **`follow` 复用固定版本目录之前先查它完整（v046-b57）。**
-- 目录已存在时查两件事：`git -C <目录> rev-parse HEAD` 等于固定版本提交的 40 位 sha；`git -C <目录> status --porcelain --untracked-files=no` 的输出为空（没有被删、被改的被跟踪文件）。未跟踪的文件（`node_modules` 的链接等）不算。
+- 目录已存在时查两件事：`git -C <目录> rev-parse HEAD` 等于固定版本提交的 40 位 sha（next.md 的「固定版本」可以写 7~40 位，先 `git rev-parse` 解析成 40 位再比；解析不了就当不完整，14.51）；`git -C <目录> status --porcelain --untracked-files=no` 的输出为空（没有被删、被改的被跟踪文件）。未跟踪的文件（`node_modules` 的链接等）不算。
 - 两件都成立才复用。有一件不成立：把这个目录整个删掉（只删这一个路径；`node_modules` 只断开链接），`git worktree prune`，然后照目录不存在时的办法重建。
   目录的命名、第一次新建的办法、`npm ci` 失败时的处理、通知与退避都不变。
 - 14.44 留下的那一条（系统临时目录是 `/tmp` 的机器上固定版本目录会被定期清理、复用时不检查）由此了结。
 
-**落地记录。** v046-b53 于 2026-12-11 通过（14.48）；它的 reviewer 查出 `ci.wait_timeout` 那一处没有测试守着，补在 v046-b58（16.35）。b54~b57 在第三十七次队列没有跑到，留给第三十八、三十九次。
+**落地记录。** v046-b53 于 2026-12-11 通过（14.48）；它的 reviewer 查出 `ci.wait_timeout` 那一处没有测试守着，补在 v046-b58（16.35，已通过，14.51）。
+v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有测试守着（`rev-parse HEAD` 的比较、`node_modules` 只断链接、短 sha 的复用路径），补在 v046-b66（16.42）。
 
 ### 16.35 给 `ci.wait_timeout` 的 `head_sha` 补一条用例（v046-b58，只改测试）
 
@@ -3633,6 +3704,8 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - 注释：没被引号包住的 `#`，如果在这一段的开头或者前面是空白，从它到这一行的行尾不算（里面的引号、分界符都不认）；换行照常是分界。`#` 前面不是空白（`echo a# ; git push`）不是注释。
 - 其余不变。已知、不改：heredoc 的正文不认（顶格写 `git commit` 仍会误拦）；带参数的前缀命令（`sudo`、`env`、`nohup`）、`git -c … commit`、带引号的命令名、引号里的命令替换，仍管不到。
 - 验收测试用 [保持] 情形守住 v046-b55 的 reviewer 查出的那几处分段规矩：`|`、`(` 是分界；单引号、双引号里的分界符不算；双引号里 `\"` 不结束引号。
+- 落地记录：v046-b60 于 2026-12-12 通过（14.51）。reviewer 查出三处没有用例守（开引号时清掉「在词首」标志那一句；`elif`、`else`、`while`、`until`；注释连换行一起吃掉那一句），补在 v046-b67（16.43）。
+  worker 给 `splitSimpleCommands` 加了 4 条单元测试，是任务外的文件（14.51）。之后还放行的写法和两种多拦见 11.2，不再追。
 
 ### 16.38 运行器交给 agent 的环境变量只留一份允许清单（v046-b61）
 
@@ -3667,3 +3740,24 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - **v046-b64（v046-b59 的六条结束路）**，新文件 `test/queue-deferred-pause.test.ts`：先让一批以「只带 `test_gaps`」PASS，再分别走审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`。
   每条路一条用例：攒下的那条 `queue.paused` 记在 `queue.finished` 之前、`reasons` 是 `["test_gaps"]`；`paused_count` 把它算进去；退出码和 `queue.finished` 的 `reason` 与没有攒下时相同。
 - 两批都只加不改：不动 `src/`，不改任何已有断言。哪一条路在沙箱里确实造不出来，worker 写明是哪一条，不凑永远通过的用例。
+
+### 16.41 R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（v046-b65）
+
+依据见 14.51。带情形，改 R2；两件都是让记录照实，各一个条目。
+- **`tool.denied` 记进 journal。** 测试 agent、reviewer 的事件回调里遇到 `tool.denied`，也像 worker 的回调那样记进 journal（`role`、`tool`、`command`、`pattern` 取事件里的值，缺的照 worker 那一个的办法补默认值）；事件流文件照旧写。
+  于是 `why`、`show`、`report`、`follow` 的汇报里 `tool.denied` 的数和清单对三个角色都准。
+- **`progress.md` 的标题。** reviewer 没有被拉起（预先仲裁没过，journal 里有 `reviewer.skipped`）而结论被降级的运行，标题里写「reviewer 未跑」，不再写「reviewer 原判 PASS」；reviewer 跑过的运行标题不变。
+
+### 16.42 测试补硬（五）：固定版本目录的三处（v046-b66，只改测试）
+
+依据见 14.51（v046-b57 的 reviewer 查出的三条）。加在 `test/follow.test.ts`，每条都要在实现改坏时变红：
+- 目录是完好的工作区，但 `HEAD` 指向别的提交（在固定版本目录里 `git checkout --detach` 到另一个提交）：再跑一轮会重建，`HEAD` 回到固定版本提交的 40 位 sha。
+- 锁文件相同、固定版本目录里建出了 `node_modules` 链接之后把目录弄坏，再跑一轮：主仓库 `node_modules` 里的内容还在，链接重新建好，`git worktree list` 里没有残余登记。
+- next.md 的「固定版本」写 7 位短 sha，目录完好：直接复用（未跟踪的 `marker.txt` 还在）。
+
+### 16.43 测试补硬（六）：`bash_deny` 分段的三处（v046-b67，只改测试）
+
+依据见 14.51（v046-b60 的 reviewer 查出的三条）。加在 `test/runner-claude.test.ts`，用 reviewer 的钩子断言拒不拒绝，每条都要在实现改坏时变红：
+- `echo "a"# ; git push`、`echo 'a'# ; git push` 拒绝（引号刚结束，`#` 不在词首，不是注释）。
+- `while git push; do break; done`、`until git push; do :; done`、`if false; then :; elif git push; then :; fi`、`if true; then :; else git push; fi` 各拒绝。
+- 两行 `echo a # x`、`git push`：拒绝（注释只吃到行尾，换行仍是分界）。

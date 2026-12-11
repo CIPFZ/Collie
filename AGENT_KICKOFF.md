@@ -252,6 +252,8 @@ v0.1 已完成并验证；从 v0.2 起 Collie 用自己开发自己。你不写 
   等所有者定（`docs/decisions/OPEN.md` 的 D17，SPEC 14.47）；定了再改这里。（所有者 2026-12-11 晚定了 D17 甲，由批次 v046-b61 落地；在它进了固定版本之前照旧。）
 - **到 GitHub 的链路有时会停住几分钟**（2026-12-11：一条 `git push` 卡了 9 分钟，同一条命令里重试 8 秒就成功）。worker 结束回合后在等一条卡住的后台推送时，R2 会按卡死结束这个会话，没有损失，但汇报里会有 `worker.stalled`；
   看到就照实记，不要重跑。worker 手册里已经写了推送卡住时怎么做。
+- **测试 agent、reviewer 被钩子拦下的命令，暂时不进 journal。** `tool.denied` 记进 journal 的只有 worker 的回调，而 worker 没有钩子；测试 agent 和 reviewer 被拦的只在它们各自的 stream 文件里
+  （`.collie/runs/<运行>/tester.stream.ndjson`、`reviewer.stream.ndjson`），`why`、`show`、`follow` 的汇报里那个数看不到它们。v046-b65 修；在那之前核对 `tool.denied` 时要看 stream 文件。
 
 ## 第一步
 
