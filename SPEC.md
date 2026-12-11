@@ -1423,6 +1423,7 @@ v0.4 是否记为收口、下一步做什么，提请所有者裁定；`docs/ops
 R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），改了铁律 2 与 `ROLES.md` 的 R4 一节，在本项目配置里给 reviewer 加了 `Write`、`Edit`。16.7 的第二轮计数从第三十七次队列起。
 第三十七次队列（2026-12-11）之后：裁定、reviewer 第一次带着写工具做实验的记录、D17 的一次性实验见 14.48；新批次见 16.35（v046-b58，只改测试）。
 第三十八次队列（2026-12-11）之后：裁定、16.7 第二轮计数的结果、所有者对 D16、D17、D18 的裁定见 14.49；新批次见 16.36~16.39（v046-b59~b62）。
+第三十九次队列（2026-12-11）之后：裁定、D20 的一次性实验见 14.50；新批次见 16.40（v046-b63、b64，只改测试）。从第四十次队列起固定版本带着 v046-b59（D18 的新规则生效）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2803,6 +2804,57 @@ R1 定的与做的：
 - 签发自查加两条：情形里用来守某条规矩的命令，要挑「只拿掉这一处它就会红」的写法；改匹配、分段这类规矩的批次，情形里要有关键字开头、括号、注释、引号里带着分界符这些不常见的写法。
 - `docs/decisions/OPEN.md`：D16、D17、D18 挪进「已裁定」；新提 D19（16.7 的两个问题）、D20（CLI 自带的 skill、agent、插件、自动记忆）、A6（这台机器的 ssh 链路会停住几分钟）。
 
+### 14.50 第三十九次队列的裁定；D20 的一次性实验（2026-12-11）
+
+队列 q-20261211135333（由 `collie follow` 起，固定版本 `ca29689`，`--max 3`，65 分钟，退出码 30）：v046-b59、b56 都是第 1 次 PASS（规则 10）。
+b59 放行；b56 的 reviewer 写了 2 条 `test_gaps`，队列按旧规则停下（这一轮的 R2 在 b59 之前），v046-b57 没有跑。`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。主分支 CI 全程是绿的（Run 587~594，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库里已有的检查）：lint、类型检查通过；默认时限的全量测试 2 次都是 1721 个全过；两批的验收测试在 HEAD 上通过（8 条、5 条）；变异检查 `caught 49 survived 0`；
+  受保护路径的改动只有 backlog 的 2 个状态格与 R2 信封提交放进来的验收测试；旧测试一条没动。R1 读了 `src/run.ts`、`src/follow.ts` 的全部改动。
+- 操作员在副本里核对，R1 能从代码与仓库复核的都对上了：b59 撤掉实现 `new` 3 条全红、`keep` 5 条全绿，三处逐撤都有用例红；b56 撤掉实现 `new` 1 条红、`keep` 4 条绿；两个 reviewer 的 12 个实验它各重做一遍，结果都相同。
+- **v046-b55 的钩子第一次在真实运行里生效**：`tool.denied` 0。这一轮两个测试 agent、两个 reviewer 的 94 条 Bash 命令（962 段，73 条复合命令）用 HEAD 的钩子重放，0 条会被拒——没有误拦。
+- **worker 的推送**：4 次都是 5~7 秒，都带着超时；结束回合之前没有留着后台命令，没有再被判 `stalled`。手册 4.3 新加的两句起作用了。
+
+**v046-b59（通过但有 `test_gaps` 时不停队）第 1 次 PASS。** 放行判定只剩 `test_gaps` 一项时把这一批攒起来接着跑；队列结束的 9 条路都走同一个 `finishQueue`，先补记攒下的 `queue.paused` 再记 `queue.finished`；
+`limit`、`exhausted` 而攒着时改成 `paused`、退出码 30。reviewer 做了 5 个撤一次的实验和 3 个第三类实验（临时写测试试没见过的组合：两批都带 `test_gaps`、后面一批带 `gaps`、后面一批审计不符）——手册这一轮加的那一类，它做了。
+**操作员读代码查出一处测试缺口：6 条结束路上的补记没有用例守**（审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`），一起拿掉全量照样全过。
+reviewer 手工试了其中两条、结果对，没有算成缺口。补：v046-b64。
+
+**v046-b56（`follow` 每圈那一行带上时间）第 1 次 PASS，带 2 条 `test_gaps`。** 改动只有一行：`follow: action=<动作> at=<这一圈的时钟，UTC ISO>`。
+reviewer 做 7 个实验，查出「`follow: 收工` 那一行不变」和「`notify_wait`、`notify_end` 两圈的行也带时间」没有用例守——都成立。
+操作员在独立克隆里真起了一次 `follow --once`：`follow: action=run at=2026-12-11T15:12:28.792Z`，和它的表对得上；`follow: timeout reached`、`action: run baseSha=…` 照旧没有时间。补：v046-b63。
+
+16.7 的补充数据（第二轮上一轮已经数完）：这一轮两批，操作员判 PASS 之后查出 9 条，reviewer 发现或提到了 4 条，没发现 5 条（b59 4 条、b56 1 条）。
+第三类实验只有 b59 有得做，它做了；没发现的最要紧一条（6 条结束路上的补记）正是它自己手工试过、却没算成缺口的那条——手册第 5 节因此加了一句。
+
+**D20 的一次性实验（操作员做的，只收集数据；汇报里只写了选项名和变量名）。** 基线和开跑前检查是同一次调用：18 个 skill、5 个 agent、3 个插件、一个自动记忆目录、52 条斜杠命令。32 次调用之后：
+- **插件拿得掉**：设置项 `enabledPlugins` 里逐个写 `false`（两个内置的键写 `<名字>@builtin`，会话用环境变量带进来的写 `<名字>@inline`）。
+- **打包的 skill 拿得掉**：设置项 `disableBundledSkills` 从 18 到 3，剩下的 `design`、`doctor` 要用 `skillOverrides` 逐个写 `off`。SDK 选项 `skills: []` 没有用。
+- **自动记忆目录拿得掉**：设置项 `autoMemoryEnabled: false`，或环境变量 `CLAUDE_CODE_DISABLE_AUTO_MEMORY`、`CLAUDE_CODE_SIMPLE`、`CLAUDE_CODE_SAFE_MODE` 任一个。
+- **4 个内置的 agent 没有找到开关**（`claude`、`Explore`、`general-purpose`、`Plan`）；只有 `CLAUDE_CODE_SAFE_MODE` 去掉 `statusline-setup`。SDK 选项 `agents` 只能加、不能去。
+- 合到底：0 个 skill、4 个 agent、0 个插件、没有自动记忆目录、30 条斜杠命令（都是 CLI 自带的），模型调用通。
+- 没试的：`--disable-slash-commands`；这些开关怎么交给运行器（实验只在 SDK 调用上试，没有改 `src/runner/claude.ts`）。
+- 顺带看了 `IS_SANDBOX`（D17 的缺省清单里有它）：CLI 的帮助和公开文档里没有它的条目；CLI 2.1.303 的程序文件里它出现 8 处，除了放行 root，还改了「是不是在沙箱里」的判定、没有网络时的一道内部环境闸、
+  会话登记表的清理、「不许不沙箱」的判定、接口回 529 时抛不抛过载的错。记在 16.38。
+
+判 PASS 之后查出来的 17 条，实质 0 条（操作员列的，R1 都认）。R1 另记自己的四条：
+- b59 的条目写了「不论因为什么结束」，情形只列了 `exhausted`、`limit`、BLOCK 三条路，另外 6 条路上的补记没有情形（上面写了）。
+- next.md 里固定版本目录的名字写错了：实现取的是 next.md「固定版本」那一行写的那一串 sha 的前 12 位，这一行写的是 7 位，目录就是 7 位。写 next.md 时想当然补成了 12 位。
+- b56 的情形 K2 写了三行不变（含「收工」），K4 写了「通知、`follow.json`、提交与推送都与现在相同」，却没有一条落在「收工」那一行和 `notify_*` 两圈的行上。
+- D20 提给所有者时，R1 没有想到先让操作员查开关；操作员照 next.md 做了，数据已经齐了。
+
+R1 定的与做的：
+- 固定版本前移到 `99016b7`（v046-b56 的裁定提交，与 HEAD 的代码相同，锁文件没变）。从第四十次队列起：D18 的新规则生效（通过但有 `test_gaps` 时队列跑完这一轮再停）；
+  `follow` 是从运行目录当时的 HEAD 起的，它自己的日志里每一圈带时间。
+- 追加 v046-b63、b64（只改测试，16.40）：b63 补 b56 的 2 条，b64 补 b59 的 6 条结束路。
+- 16.36 补两句：队列被中断时攒下的 `queue.paused` 不记，R1 以各批 `progress.md` 里的 `test_gaps:` 行和 `why` 为准；当前这一批自己的 `queue.paused` 排在攒下的之前。
+- 手册：`AGENT-reviewer.md` 第 5 节第三类实验加一句——试边界时临时写的测试，验收测试里没有对应的，就是测试缺口，写进 `test_gaps`。
+- 待跑顺序不变：b57、b58、b60、b61、b62，b63、b64 接在后面。第四十次队列跑 b57、b58、b60，`批次上限` 填 3。
+- D19、D20 仍等所有者。D20 的数据记进了 `docs/decisions/OPEN.md`，R1 的建议照数据改细：拿得掉的三样并进 v046-b61（D17 的批次）一起做；4 个内置的 agent 拿不掉，记进 SPEC 当已知边界。
+  所有者定了 D20、而 v046-b61 还没跑，R1 就把开关并进它的情形。
+- 记一笔、不改：`follow --once` 跑完把结束通知留在 `pendingReport` 里（原来就有，只有实验里用 `--once`）；b56 的测试 agent 会话里有一条安全提示（`safety_stops: 1`），续上后照常做完，这台机器上第一次。
+- **铁律、角色契约、手册和签发自查的整理清单列出来了**（16.6 要的，`docs/decisions/REVIEW-2026-12-12-rules-and-handbooks.md`，`docs/decisions/OPEN.md` 的 D21）：20 条，第 1~18 条是让文字跟上已经定了的做法，不改规矩本身；第 19、20 条涉及做法，R1 建议先不改。所有者定了 R1 再改。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -2952,6 +3004,7 @@ v045-b07 的实现比 15.1 宽了几处（操作员读代码指出；第一条 R
 **第二轮计数数完了（2026-12-11，表见 14.49）。** 三批合计：操作员判 PASS 之后查出 14 条，reviewer 自己的实验发现或提到了 9 条，没发现 5 条——都是同一类，它没有去构造没见过的写法试；
 实质 1 条，reviewer 没接住。它自己查出验收测试守不住的地方 5 条。对照第一次计数（3 批 2 个实质问题）和旧流程（12 个），方向是对的，样本太小，不能说降了多少。
 16.7 留的两个问题（另设做实验的角色；体检与完成判据谁先）提请了所有者（`docs/decisions/OPEN.md` 的 D19），R1 的看法是不另设、不提前；缺的那一类实验已写进 `AGENT-reviewer.md` 第 5 节。
+之后的补充数据（第三十九次队列，14.50）：两批 9 条，reviewer 发现或提到了 4 条，没发现 5 条；第三类实验只有一批有得做，它做了。
 
 ### 16.8 还没有答案、落地时要定的
 
@@ -3491,7 +3544,7 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - reviewer 的结论多一个可选字段 `test_gaps`：字符串数组，每条写一处验收测试守不住的地方（哪条情形、哪条用例、为什么）。不写就是空的。
 - R2：`reviewer.verdict` 事件在 `test_gaps` 非空时带上它（条数与每条长度的上限同 `gaps`），为空时不带这个键。
 - 放行判定多一项：`test_gaps` 非空，原因记 `test_gaps`（排在 `gaps` 之后）。于是结论是 PASS 而 `test_gaps` 非空时：批次照常记 `passed`，队列记 `queue.paused` 停下，退出码 30，等 R1 决定要不要签一批把测试补硬。
-  （所有者 2026-12-11 定了 D18 甲，14.49：改成队列接着跑这一轮、`queue.paused` 记在队列结束时，退出码 30 不变，由 v046-b59 落地，16.36；在它进了固定版本之前照这一句执行。）
+  （v046-b59 起，固定版本 `99016b7` 之后，14.50：队列不再立刻停——批次照常记 `passed`，队列接着跑这一轮，`queue.paused` 记在队列结束时，退出码 30 不变；见 16.36。）
 - `test_gaps` 不参与仲裁（结论仍按 `verdict` 与 R2 的证据），不进重跑的 task（worker 改不了验收测试）；单批次模式没有放行判定，不受影响。
 - 变异检查的清单多一项 `gate-test-gaps`，共 48 项。
 
@@ -3541,7 +3594,7 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 **`follow` 每圈那一行带上时间（v046-b56）。**
 - 行改成 `follow: action=<动作> at=<时间>`，时间是这一圈调用注入的时钟得到的毫秒数，按 `toISOString()` 格式化（UTC）。
   时间放在行尾：v046-b44 的验收用例按「以 `follow: action=wait` 开头」数行，照旧成立；操作员按 `follow: action=` 找行的办法也不受影响。
-- `--dry-run` 的那一行、`follow: timeout reached`、`follow: 收工`、`action: run baseSha=…` 不变。
+- `--dry-run` 的那一行、`follow: timeout reached`、`follow: 收工`、`action: run baseSha=…` 不变。（v046-b56 于 2026-12-11 通过，14.50；reviewer 查出「收工」那一行和 `notify_*` 两圈的行没有用例守，补在 v046-b63。）
 
 **`follow` 复用固定版本目录之前先查它完整（v046-b57）。**
 - 目录已存在时查两件事：`git -C <目录> rev-parse HEAD` 等于固定版本提交的 40 位 sha；`git -C <目录> status --porcelain --untracked-files=no` 的输出为空（没有被删、被改的被跟踪文件）。未跟踪的文件（`node_modules` 的链接等）不算。
@@ -3566,7 +3619,10 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - 队列本来会以 `limit` 或 `exhausted` 结束而攒着 `test_gaps`：`queue.finished` 的 `reason` 是 `paused`，退出码 30。其余的结束原因，退出码与 `reason` 不变（BLOCK、上报、审计不符、`rule9_same_head`、证据取不到）。
 - 放行判定的 `reasons` 里除了 `test_gaps` 还有别的（`gaps`、`downgraded`……）：照旧立刻停。审计不符、规则 9 连续两批：照旧立刻停。单批次模式：不受影响。`--max` 的数法不变（带 `test_gaps` 的 PASS 也算一个）。
 - `gateDecision`（`src/gate.ts`）不改。R1 看得到的地方：`why` 里那一行 `test_gaps:`（16.32）、队列 journal 里的 `queue.paused`、`follow` 汇报的结束原因 `paused` 与退出码 30。
-- 16.31 里「队列记 `queue.paused` 停下」那一句，在这一批进了固定版本之后改成这里写的。
+- 16.31 里「队列记 `queue.paused` 停下」那一句，在这一批进了固定版本之后改成这里写的。（已改，14.50。）
+- 队列被中断（没有走到记 `queue.finished`）时，攒下的 `queue.paused` 不记。R1 那时以各批 `progress.md` 里的 `test_gaps:` 行和 `why` 为准（14.50）。
+- 队列因当前这一批自己的原因停下（审计不符、放行判定的别的理由……）时，先记当前这一批的 `queue.paused`，再记攒下的（14.50 实测）。
+- 落地记录：v046-b59 于 2026-12-11 通过（14.50）；6 条结束路上的补记没有用例守，补在 v046-b64。
 
 ### 16.37 `bash_deny` 分段再补三处：`)`、段首的关键字、注释（v046-b60）
 
@@ -3590,6 +3646,10 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - 模板里只加一段注释掉的说明，不加成真的键（照 v046-b42 给 `smoke_max_secs` 的办法）。本项目的 `.collie/collie.toml` 不加这一段：旧固定版本的 R2 读到会拒绝加载，缺省清单也够用。
 - **这一批做到的**：agent 不再继承起 `follow` 的那个会话额外带进来的东西（这台机器上是 `tclaude` 插件、4 条斜杠命令、`CLAUDE_CONFIG_DIR` 这类会话配置），隔离由代码保证。
   **做不到的**：CLI 自带的 skill、agent、插件和自动记忆目录不在环境变量里，拿不掉（D20）。
+- D20 的一次性实验（14.50）：CLI 自带的插件、打包的 skill、自动记忆目录各有开关（设置项 `enabledPlugins` 里逐个写 `false`、`disableBundledSkills`、`skillOverrides` 里逐个写 `off`、`autoMemoryEnabled: false`），
+  合起来是 0 个 skill、0 个插件、没有自动记忆目录，模型调用通；4 个内置的 agent 没有找到开关。这些开关要不要交给运行器、怎么交，等所有者定 D20；定了甲就并进这一批。
+- `IS_SANDBOX` 不只是放行 root（14.50）：它还改了 CLI 的五处行为（沙箱判定、没有网络时的一道内部环境闸、会话登记表的清理、「不许不沙箱」的判定、接口回 529 时抛不抛过载的错），
+  CLI 的文档还写着关键的 `rm` 检查「在认出的沙箱里自动跳过」。只有 R2 以 root 运行时才需要它；不以 root 运行的部署可以从清单里去掉。这台机器上 R2 以 root 运行，提给了所有者（`docs/decisions/OPEN.md` 的 A7）。
 
 ### 16.39 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（v046-b62）
 
@@ -3598,3 +3658,12 @@ reviewer 现在把大半轮数花在重跑验收命令、查推送、查 CI 上�
 - `templates/collie.toml` 的 `[agent.reviewer]`：`allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]`（次序同本项目配置）；那一段的两条注释改成现状。
 - 用缺省配置的新项目里，reviewer 的提示词从此是「你可以在当前目录里写临时文件做实验」，和手册一致；`MultiEdit`、`NotebookEdit` 仍由运行器拿掉。
 - 钉着模板的四处旧用例跟着改（`test/config.test.ts`、`test/cli.test.ts`、`test/queue-audit.test.ts`、`test/reviewer-isolation.test.ts`），在批次里点名。
+
+### 16.40 测试补硬（三）（四）：`follow` 的几行输出；队列结束时补记 `queue.paused`（v046-b63、b64，只改测试）
+
+依据见 14.50。两处都是 reviewer 查出、操作员复核成立的，实现都对，不带情形；各做一件事，排在 v046-b62 之后。
+
+- **v046-b63（v046-b56 的两处）**，加在 `test/follow.test.ts`：走到「收工」那一圈时输出里有一行恰好是 `follow: 收工`（不以 ` at=` 结尾）；`notify_wait`、`notify_end` 两圈的动作行各以 ` at=` 加那一刻的 ISO 时间结尾。
+- **v046-b64（v046-b59 的六条结束路）**，新文件 `test/queue-deferred-pause.test.ts`：先让一批以「只带 `test_gaps`」PASS，再分别走审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`。
+  每条路一条用例：攒下的那条 `queue.paused` 记在 `queue.finished` 之前、`reasons` 是 `["test_gaps"]`；`paused_count` 把它算进去；退出码和 `queue.finished` 的 `reason` 与没有攒下时相同。
+- 两批都只加不改：不动 `src/`，不改任何已有断言。哪一条路在沙箱里确实造不出来，worker 写明是哪一条，不凑永远通过的用例。

@@ -50,9 +50,11 @@
 > 情形里写到「某个角色判什么」之前，对着流程想一遍那一步会不会被跳过（取证没过的运行不拉 reviewer，b53 的 S4~S6 却写了「假 reviewer 判 PASS」）。
 > R1 签发自查（v046-b55 后，SPEC 14.49）：情形里用来守某条规矩的命令，要挑「只拿掉这一处它就会红」的写法，签之前逐条想一遍（b55 的 K1 用 `echo 'git push'` 守单引号，里面没有分界符；S4 守的是 `&&` 不是 `(`）。
 > 改匹配、分段这类规矩的批次，情形里要有关键字开头、括号、注释、引号里带着分界符这些不常见的写法（b55 漏了 `if …; then git push; fi` 一类，操作员事后才查出来）。
+> R1 签发自查（v046-b56、b59 后，SPEC 14.50）：条目里写了「不论因为什么结束」「这几行都不变」这种全覆盖的要求，情形就要把每一处各列一条，或者写明只守哪几处（b59 的 9 条结束路只守了 3 条，b56 的「收工那一行不变」没有落成用例）。
+> next.md 里写固定版本目录的名字时照实算：实现取的是「固定版本」那一行写的那一串 sha 的前 12 位，那一行写 7 位，目录名就是 7 位。
 
 更新时间：2026-12-11
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；队列从 v046-b59 起，固定版本 `ca29689`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；队列从 v046-b57 起，固定版本 `99016b7`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -124,6 +126,8 @@
 | 124 | v046-b60 | `bash_deny` 分段再补三处：`)`、段首的关键字、注释（带情形） | v046-b55 | pending |
 | 125 | v046-b61 | 运行器交给 agent 的环境变量只留一份允许清单（带情形） | v046-b55, v046-b60 | pending |
 | 126 | v046-b62 | 模板里 reviewer 的缺省工具加上 `Write`、`Edit`（带情形） | v046-b51, v046-b61 | pending |
+| 127 | v046-b63 | 测试补硬（三）：`follow` 的「收工」那一行不变、`notify_*` 两圈的行带时间（只改测试） | v046-b56 | pending |
+| 128 | v046-b64 | 测试补硬（四）：队列 6 条结束路上补记攒下的 `queue.paused`（只改测试） | v046-b59 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -2974,3 +2978,68 @@ v046-b55 让钩子对复合命令的每一段简单命令都查，可分段还�
 - 为了让测试过而删除或跳过任何测试；改写点名之外的任何已有断言
 - 为了让验收命令通过而改注释或字面（铁律 26）
 - 测试里拉起真实的 runner 或真实网络请求；用到机器的 git 全局配置；新增依赖
+
+## v046-b63 测试补硬（三）：`follow` 的「收工」那一行不变、`notify_*` 两圈的行带时间（只改测试）
+
+优先级：127　依赖：v046-b56
+
+v046-b56 让 `follow` 每一圈的动作行带上时间，条目写了 `follow: 收工` 那一行不变。reviewer 做实验查出两处验收测试守不住（SPEC 14.50、16.40）：给「收工」那一行也加上时间，43 条照样全过；`notify_wait`、`notify_end` 那两圈的动作行带不带时间没有独立断言，拿掉也全过。操作员复核成立。实现是对的，这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 16.34 里 v046-b56 那一段与 16.40。`test/follow.test.ts` 加一组用例，`describe` 的标题是 `收工 line stays untimed and notify_* action lines carry the cycle time (v046-b63)`，搭法照这个文件的第一条用例（注入的时钟从一个固定的时刻起算，`sleep` 每次把时钟往前拨它被要求睡的毫秒数）。两条用例：
+   - `docs/ops/next.md` 是「收工」：输出里有一行恰好是 `follow: 收工`。把 `src/follow.ts` 里这一行也加上 ` at=<时间>`，这条用例必须失败。
+   - `docs/ops/next.md` 先是「等所有者裁定」，睡过一圈之后换成「收工」（在注入的 `sleep` 里改写并提交）：输出里 `follow: action=notify_wait at=…`、`follow: action=notify_end at=…` 两行各以 ` at=` 加那一圈的 ISO 时间结尾。只让这两圈不带时间，这条用例必须失败。
+2. 只加不改：不改任何已有断言，不动 `src/` 下任何文件。R1 查过：`test/follow.test.ts` 里只断言输出里有含「收工」的行，没有断言整行；除 v046-b56、v046-b44 的验收测试外没有用例断言 `follow: action=` 这些行，而 v046-b56 的 K4 用的匹配对不带时间的旧行也成立。
+
+本批次只改 `test/follow.test.ts`（只加用例）。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这个测试文件通过 | `npm test -- test/follow.test.ts` | exit 0 |
+| 新的一组用例在 | `grep -qF "收工 line stays untimed and notify_* action lines carry the cycle time (v046-b63)" test/follow.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；改 `test/follow.test.ts` 之外的文件
+- 改写或删去任何已有断言；把新用例写成永远通过的
+- 新增依赖
+
+## v046-b64 测试补硬（四）：队列 6 条结束路上补记攒下的 `queue.paused`（只改测试）
+
+优先级：128　依赖：v046-b59
+
+v046-b59 让通过但只带 `test_gaps` 的批次不停队，把 `queue.paused` 攒到队列结束时补记，条目写了「队列结束时（不论因为什么结束）」。验收测试只守着 `exhausted`、`limit`、BLOCK 三条路；
+另外 6 条路（审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`）上把补记整段拿掉，全量测试照样全过（SPEC 14.50、16.40）。实现是对的，这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 16.36 与 16.40。新建 `test/queue-deferred-pause.test.ts`，`describe` 的标题是 `queue end paths flush deferred test_gaps pauses (SPEC 16.36, v046-b64)`。先让一批以「只带 `test_gaps`」PASS（搭法照 `test/acceptance/v046-b59/new.test.ts`），再分别走 6 条结束的路，每条一条用例：
+   - 审计不符：后面一批的 reviewer 用过的工具比白名单多一个（照 `test/queue-audit.test.ts`）。
+   - 放行判定的别的理由：后面一批 PASS 而 `gaps` 非空（照 `test/acceptance/v046-b48/keep.test.ts` 的 K4）。
+   - 规则 9 连续两批：前后两批都有过规则 9 的降级、后来都 PASS，前一批 PASS 时只带 `test_gaps`（照 `test/scenario-l.test.ts` 里 `rule9_twice` 的两条用例）。
+   - `rule9_same_head`：后面一批在同一个提交上两次被规则 9 降级（照 `test/rule9-same-head.test.ts`）。
+   - `evidence_unavailable`：照 `test/blocked-cleanup.test.ts` 的 `evidence_unavailable stops queue → no cleanup`。
+   - `fix_max`：后面一批的 FIX 次数用完（照 `test/queue-limit.test.ts` 的 `--max 1, FIX exceeds fix_max`）。
+
+   每条用例断言：攒下的那一批的 `queue.paused` 记在 `queue.finished` 之前，`reasons` 是 `["test_gaps"]`；`paused_count` 比没有攒下时多 1；退出码和 `queue.finished` 的 `reason` 与没有攒下时相同。把 `src/run.ts` 里 `finishQueue` 补记的那一段拿掉，这 6 条都必须失败。
+2. 哪一条路在沙箱里确实造不出来：不凑永远通过的用例，在「偏离或疑问」里写明是哪一条、卡在哪。只加不改：不改任何已有断言，不动 `src/` 下任何文件。R1 查过：`finishQueue` 的补记只有 `test/acceptance/v046-b59/` 里 S1、S2、S3、K2 守着（`exhausted`、`limit`、BLOCK 三条路）；它的 K4 走的是审计不符，但前面那一批是正常 PASS，不守补记。
+
+本批次只新建 `test/queue-deferred-pause.test.ts`。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这个测试文件通过 | `npm test -- test/queue-deferred-pause.test.ts` | exit 0 |
+| 新的一组用例在 | `grep -qF "queue end paths flush deferred test_gaps pauses (SPEC 16.36, v046-b64)" test/queue-deferred-pause.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；新建的这一份之外的测试文件
+- 改写或删去任何已有断言；把新用例写成永远通过的
+- 新增依赖
