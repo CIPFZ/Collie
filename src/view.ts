@@ -125,6 +125,13 @@ function findEvent(events: readonly Event[], type: string): Event | undefined {
   return events.find((e) => e.event === type);
 }
 
+/** SPEC 16.32 (v046-b50): `{ testGaps }` when reviewer.verdict carries a non-empty test_gaps, else `{}`. */
+function testGapsOf(ev: Event): { testGaps?: string[] } {
+  if (!Array.isArray(ev.test_gaps)) return {};
+  const gaps = (ev.test_gaps as unknown[]).filter((g): g is string => typeof g === 'string');
+  return gaps.length > 0 ? { testGaps: gaps } : {};
+}
+
 function findLastEvent(events: readonly Event[], type: string): Event | undefined {
   for (let i = events.length - 1; i >= 0; i--) {
     if (events[i]?.event === type) return events[i];
@@ -866,6 +873,8 @@ export interface WhyAttempt {
     costUsd: number | null;
     /** SPEC 13.23: reviewer.finished.duration_ms. */
     durationMs: number | null;
+    /** SPEC 16.32 (v046-b50): reviewer.verdict.test_gaps; key present only when non-empty. */
+    testGaps?: string[];
   } | null;
 
   /** 6. CI evidence (SPEC 13.4). */
@@ -1071,6 +1080,8 @@ function projectWhyAttempt(events: readonly Event[], attempt: number, runId: str
           costUsd: reviewerFinished !== undefined ? asNumber(reviewerFinished.cost_usd) : null,
           durationMs:
             reviewerFinished !== undefined ? asNumber(reviewerFinished.duration_ms) : null,
+          // SPEC 16.32 (v046-b50): testGaps only when the verdict event carries a non-empty test_gaps.
+          ...testGapsOf(reviewerEvent),
         }
       : null;
 
@@ -1459,6 +1470,10 @@ export function formatWhy(proj: WhyProjection): string {
         `duration=${formatDuration(a.reviewer.durationMs)}`,
       ];
       lines.push(`reviewer: ${dash(a.reviewer.verdict)}${gapStr} ${revParts.join(' ')}`);
+      // SPEC 16.32 (v046-b50): one extra line after the reviewer line when test_gaps is non-empty.
+      if (a.reviewer.testGaps !== undefined && a.reviewer.testGaps.length > 0) {
+        lines.push(`test_gaps: ${JSON.stringify(a.reviewer.testGaps)}`);
+      }
     } else if (a.reviewerSkipped != null) {
       // SPEC 16.30: reviewer was skipped by pre-arbitration.
       lines.push(`reviewer: skipped (rule ${String(a.reviewerSkipped.rule)})`);
