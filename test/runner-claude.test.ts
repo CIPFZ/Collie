@@ -852,7 +852,7 @@ describe('runner-claude: tools whitelist and disallowedTools (SPEC 11.2 v03-b02)
     expect(calls[0]?.options?.tools).toEqual(config.agent.reviewer.allowed_tools);
   });
 
-  it('reviewer options contain disallowedTools with Write and Edit', async () => {
+  it('reviewer options have disallowedTools that are exactly MultiEdit and NotebookEdit', async () => {
     const { query, calls } = scripted([success()]);
     await new ClaudeRunner(config, { query }).run(
       opts({
@@ -861,12 +861,9 @@ describe('runner-claude: tools whitelist and disallowedTools (SPEC 11.2 v03-b02)
         maxTurns: config.agent.reviewer.max_turns,
       }),
     );
-    const disallowed = calls[0]?.options?.disallowedTools;
-    expect(disallowed).toBeDefined();
-    expect(disallowed).toContain('Write');
-    expect(disallowed).toContain('Edit');
-    expect(disallowed).toContain('MultiEdit');
-    expect(disallowed).toContain('NotebookEdit');
+    // SPEC 11.2 / 16.33: Write and Edit are left to the whitelist; only these two
+    // are taken away. toEqual pins the list exactly — nothing more, nothing less.
+    expect(calls[0]?.options?.disallowedTools).toEqual(['MultiEdit', 'NotebookEdit']);
   });
 
   it('worker options do NOT contain disallowedTools', async () => {

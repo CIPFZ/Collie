@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 // prettier-ignore
 import type { Options as SdkOptions, SpawnOptions as SdkSpawnOptions, SpawnedProcess as SdkSpawnedProcess, HookInput as SdkHookInput, HookJSONOutput as SdkHookJSONOutput } from '@anthropic-ai/claude-agent-sdk';
 import type { CollieConfig } from '../schema/index.js';
+import { FORBIDDEN_WRITE_TOOLS } from '../roles/reviewer.js';
 import type { AgentRunner, RunHandle, RunOptions, RunResult, Usage } from './index.js';
 
 /**
@@ -423,11 +424,11 @@ export class ClaudeRunner implements AgentRunner {
     };
 
     /**
-     * SPEC 11.2 (v03-b02): tools the reviewer must never have, even if
-     * allowedTools accidentally included them. Stricter than roles/reviewer.ts
-     * FORBIDDEN_WRITE_TOOLS, which SPEC 16.32 narrowed to MultiEdit / NotebookEdit.
+     * SPEC 11.2 / 16.33 (v046-b51): tools the reviewer must never have, even if
+     * allowedTools accidentally included them. One definition only: the same
+     * list runReviewer refuses (roles/reviewer.ts FORBIDDEN_WRITE_TOOLS, SPEC 16.32).
      */
-    const REVIEWER_DISALLOWED_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
+    const reviewerDisallowedTools: string[] = [...FORBIDDEN_WRITE_TOOLS];
 
     /**
      * SPEC 11.2 (v03-b02): PreToolUse hook for the bash command deny list.
@@ -494,8 +495,9 @@ export class ClaudeRunner implements AgentRunner {
       // prompts for those tools; both must be the same list.
       tools: [...opts.allowedTools],
       allowedTools: [...opts.allowedTools],
-      // SPEC 11.2 (v03-b02): reviewer gets disallowedTools to physically block write tools.
-      ...(opts.role === 'reviewer' ? { disallowedTools: REVIEWER_DISALLOWED_TOOLS } : {}),
+      // SPEC 11.2 / 16.33 (v046-b51): reviewer gets disallowedTools to physically block
+      // the tools the role refuses too; worker and tester pass none.
+      ...(opts.role === 'reviewer' ? { disallowedTools: reviewerDisallowedTools } : {}),
       cwd: opts.cwd,
       abortController: controller,
       // SPEC 3.1: the role's permission_mode; the SDK refuses bypass without the explicit opt-in.
