@@ -4,6 +4,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -781,5 +782,19 @@ describe('structural invariants (SPEC 3.2)', () => {
   it('src/gate.ts has the test_gaps condition (v046-b48)', () => {
     const content = readFileSync(join(ROOT, 'src/gate.ts'), 'utf8');
     expect(content).toContain("reasons.push('test_gaps')");
+  });
+
+  it('eslint: acceptance tests are not under no-unnecessary-type-assertion (SPEC 16.52, v046-b77)', async () => {
+    const eslint = new ESLint({ cwd: ROOT });
+    const rule = '@typescript-eslint/no-unnecessary-type-assertion';
+    const severity = async (file: string): Promise<unknown> => {
+      const config = (await eslint.calculateConfigForFile(join(ROOT, file))) as {
+        rules?: Record<string, unknown>;
+      };
+      const entry = config.rules?.[rule];
+      return Array.isArray(entry) ? entry[0] : entry;
+    };
+    expect(await severity('test/acceptance/v046-b68/new.test.ts')).toBe(0);
+    expect(await severity('test/git.test.ts')).toBe(2);
   });
 });

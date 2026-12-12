@@ -90,5 +90,13 @@ export default tseslint.config(
       'no-restricted-syntax': 'off',
     },
   },
+  {
+    // Acceptance tests are written before the implementation, so a cast they need then becomes
+    // unnecessary afterwards; the directory is protected and the tester cannot come back (SPEC 16.52).
+    files: ['test/acceptance/**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+    },
+  },
   prettier,
 );
