@@ -798,3 +798,20 @@ describe('structural invariants (SPEC 3.2)', () => {
     expect(await severity('test/git.test.ts')).toBe(2);
   });
 });
+
+describe('structural invariants: push time limit (SPEC 16.49)', () => {
+  it('src/git.ts push takes a required time limit (SPEC 16.49, v046-b74)', () => {
+    const content = readFileSync(join(ROOT, 'src/git.ts'), 'utf8');
+    // The parameter list of `export async function push(` up to `): Promise<void> {`.
+    const match = /export async function push\(([\s\S]*?)\)\s*:\s*Promise<void>\s*\{/.exec(content);
+    expect(
+      match,
+      'src/git.ts: push must be exported with a Promise<void> return type',
+    ).not.toBeNull();
+    const params = match?.[1] ?? '';
+    expect(params).toContain('timeoutMs: number');
+    expect(params).not.toContain('timeoutMs?:');
+    // No "push without a limit" branch left in the body.
+    expect(content).not.toContain('timeoutMs === undefined');
+  });
+});

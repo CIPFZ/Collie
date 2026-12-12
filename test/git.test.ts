@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -19,6 +20,7 @@ import {
   isAncestor,
   log,
   lsRemote,
+  push,
   remoteContains,
   removeWorktree,
   revParse,
@@ -297,4 +299,97 @@ describe('git: worktrees', () => {
     expect(existsSync(tree)).toBe(false);
     expect((await git(repo, ['worktree', 'list', '--porcelain'])).includes(tree)).toBe(false);
   });
+});
+
+/** Pids (other than ours) whose command line contains `token`. */
+function processesWith(token: string): number[] {
+  const pids: number[] = [];
+  let entries: string[];
+  try {
+    entries = readdirSync('/proc');
+  } catch {
+    return pids;
+  }
+  for (const entry of entries) {
+    if (!/^\d+$/.test(entry)) continue;
+    const pid = Number(entry);
+    if (pid === process.pid) continue;
+    let cmdline: string;
+    try {
+      cmdline = readFileSync(join('/proc', entry, 'cmdline'), 'utf8');
+    } catch {
+      continue;
+    }
+    if (cmdline.split('\0').join(' ').includes(token)) pids.push(pid);
+  }
+  return pids;
+}
+
+/** SIGKILLs whatever is left over; used by the test body and by afterEach. */
+function killProcessesWith(token: string): void {
+  for (const pid of processesWith(token)) {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // already gone
+    }
+  }
+}
+
+/** Remote helper that ignores the SIGTERM of the time limit and never exits. */
+const SIGTERM_IGNORING_HELPER = `#!/bin/sh
+case "$1" in
+  git-receive-pack)
+    trap '' TERM
+    i=0
+    while [ "$i" -lt 600 ]; do sleep 1; i=$((i + 1)); done
+    exit 1
+    ;;
+  *) exec git "\${1#git-}" "$2" ;;
+esac
+`;
+
+describe('git: push time limit (SPEC 16.44, 16.49)', () => {
+  it(
+    'push: a helper that ignores SIGTERM is gone shortly after the grace (SPEC 16.49, v046-b74)',
+    { timeout: 30_000 },
+    async () => {
+      // Grace between SIGTERM and SIGKILL in src/git.ts (PUSH_KILL_GRACE_MS = 2000),
+      // plus room for the kernel to reap.
+      const GRACE_MS = 2000;
+      const WAIT_MS = 5000;
+
+      const remote = join(root, 'remote.git');
+      await git(root, ['init', '-q', '--bare', remote]);
+      const helper = join(root, 'sigterm-ignoring-helper.sh');
+      writeFileSync(helper, SIGTERM_IGNORING_HELPER);
+      await git(repo, ['config', 'protocol.ext.allow', 'always']);
+      await git(repo, ['remote', 'add', 'origin', `ext::sh ${helper} %S ${remote}`]);
+      write('a.txt', 'a\n');
+      await commitAll('chore: something to push');
+
+      try {
+        const error = await push(repo, 'origin', 'main', 200).then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        expect(error).toBeInstanceOf(GitError);
+        expect((error as Error).message).toContain('timed out');
+        expect((error as Error).message).toContain('200');
+
+        const graceDeadline = Date.now() + WAIT_MS;
+        let left = processesWith(helper);
+        while (left.length > 0 && Date.now() < graceDeadline) {
+          await new Promise((r) => setTimeout(r, 100));
+          left = processesWith(helper);
+        }
+        expect(
+          left,
+          `helper still running after the grace (${String(GRACE_MS)} ms + margin)`,
+        ).toEqual([]);
+      } finally {
+        killProcessesWith(helper);
+      }
+    },
+  );
 });
