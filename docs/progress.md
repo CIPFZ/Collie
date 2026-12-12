@@ -3087,4 +3087,16 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b74 · r-20261212093607 · BLOCK
+
+- 时间：2026-12-12T09:50:39.460Z
+- 裁定：上报：worker 认为验收测试有错 — acceptance_disputed: test/acceptance/v046-b74/keep.test.ts: K1: push(..., 200) rejects quickly with a timed-out GitError and no helper process is left after the grace；test/acceptance/v046-b68/new.test.ts: S3: rejects with GitError mentioning "timed out" and 200 within 10s, no hanging child left
+- 提交：`e2095d6` `77c989f` `b937737`
+- 验收命令：0/0 通过
+- 已推送：是
+- CI：unknown，监听分支未能取证
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->

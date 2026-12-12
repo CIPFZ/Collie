@@ -148,7 +148,7 @@
 | 134 | v046-b73 | 模板的缺省 `bash_deny` 认得 git 的全局选项；名单加 `switch`、`clean`（带情形） | v046-b55, v046-b60 | passed |
 | 135 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | passed |
 | 136 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | passed |
-| 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | pending |
+| 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | blocked |
 | 138 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
