@@ -2963,4 +2963,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b66 · r-20261211235651 · PASS
+
+- 时间：2026-12-12T00:29:32.809Z
+- 裁定：规则 10，条目 1 的三条用例逐条落实，三条点名的改坏方式（拿掉 HEAD 比较、先删链接指向的那一份、拿掉短 sha 解析）各自让对应用例单独变红（实验 1、2、3），断言的落点具体、不是空断言；条目 2 只加不改经 numstat 确认 191 增 0 删，src/ 与 test/acceptance 未动，额外禁止一条没犯。实验 8、9 查出 src/follow.ts 里「解析不了就当不完整」这一行为以及 :2385 那条 worktree list 断言守不住，属测试缺口，按第 3 节写进 test_gaps，不影响本批次 PASS。
+- 提交：`9077732`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1815 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/follow.test.ts` → exit 0，38 passed, 0 failed
+  - `grep -qF "pinned dir integrity: HEAD comparison, node_modules link, short sha reuse (SPEC 16.34, v046-b66)" test/follow.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48903243958
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
