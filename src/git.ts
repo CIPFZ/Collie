@@ -275,8 +275,8 @@ function signalGroup(pid: number | undefined, signal: NodeJS.Signals): void {
 }
 
 /**
- * Pushes `branch` to `remote` (SPEC 12.1). With `timeoutMs` (SPEC 16.44) the
- * push is cut off after that long — SIGTERM to the process group, then SIGKILL
+ * Pushes `branch` to `remote` (SPEC 12.1). The time limit `timeoutMs` is
+ * required (SPEC 16.44, 16.49): the push is cut off after that long — SIGTERM to the process group, then SIGKILL
  * after a grace period — and rejects with a GitError whose message says it
  * timed out and how long the limit was.
  */
@@ -284,14 +284,9 @@ export async function push(
   cwd: string,
   remote: string,
   branch: string,
-  timeoutMs?: number,
+  timeoutMs: number,
 ): Promise<void> {
   const args = ['push', '--quiet', '--end-of-options', remote, branch];
-  if (timeoutMs === undefined) {
-    await git(cwd, args);
-    return;
-  }
-
   await new Promise<void>((resolve, reject) => {
     const child = spawn('git', args, {
       cwd,
