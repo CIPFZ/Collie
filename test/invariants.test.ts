@@ -814,4 +814,18 @@ describe('structural invariants: push time limit (SPEC 16.49)', () => {
     // No "push without a limit" branch left in the body.
     expect(content).not.toContain('timeoutMs === undefined');
   });
+
+  it('src/git.ts push: the time limit is exactly number, with no default (SPEC 16.49, v046-b78)', () => {
+    const content = readFileSync(join(ROOT, 'src/git.ts'), 'utf8');
+    const match = /export async function push\(([\s\S]*?)\)\s*:\s*Promise<void>\s*\{/.exec(content);
+    expect(
+      match,
+      'src/git.ts: push must be exported with a Promise<void> return type',
+    ).not.toBeNull();
+    // Whitespace-free parameters, one entry per comma; the trailing comma leaves an empty entry.
+    const params = (match?.[1] ?? '').replace(/\s/g, '').split(',');
+    const limit = params.filter((p) => p.startsWith('timeoutMs'));
+    // Exactly one parameter named timeoutMs, typed number: no `?`, no default, no union.
+    expect(limit).toEqual(['timeoutMs:number']);
+  });
 });

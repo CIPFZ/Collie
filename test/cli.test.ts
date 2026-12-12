@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AUDIT_EXIT, runIdAt } from '../src/cli.js';
@@ -68,6 +68,75 @@ describe('cli: init, show and the R2 commits', () => {
     await git(box.root, ['remote', 'set-url', 'origin', 'https://gitlab.example/a/b.git']);
     expect(await box.cli(['init', '--force'], undefined)).toBe(1);
     expect(box.output.join('')).toContain('pass --repo <url>');
+  });
+
+  // SPEC 16.50: box.root already carries AGENT-* files for the roles, so these
+  // tests use a fresh repository under box.dir as the init target.
+  const MANUALS = ['AGENT-worker.md', 'AGENT-tester.md', 'AGENT-reviewer.md'];
+  const INIT_ARGS = ['init', '--repo', 'https://github.com/acme/widgets', '--name', 'widgets'];
+
+  async function freshRepo(name: string): Promise<string> {
+    const dir = join(box.dir, name);
+    mkdirSync(dir);
+    await git(dir, ['init', '-q']);
+    return dir;
+  }
+
+  function agentFiles(dir: string): string[] {
+    return readdirSync(dir).filter((f) => f.startsWith('AGENT-'));
+  }
+
+  it('init copies the manuals from manualsDir, not from the Collie root (SPEC 16.50, v046-b78)', async () => {
+    const target = await freshRepo('own-source');
+    const manualsDir = join(box.dir, 'manuals');
+    mkdirSync(manualsDir);
+    for (const m of MANUALS) {
+      writeFileSync(join(manualsDir, m), `# ${m} written by this test\n\nnot the Collie copy\n`);
+      expect(readFileSync(join(manualsDir, m)).equals(readFileSync(join(repoRoot, m)))).toBe(false);
+    }
+    expect(await box.cli(INIT_ARGS, undefined, { cwd: target, manualsDir })).toBe(0);
+    for (const m of MANUALS) {
+      expect(readFileSync(join(target, m)).equals(readFileSync(join(manualsDir, m)))).toBe(true);
+    }
+  });
+
+  it('init names every missing manual, one line each, and writes nothing (SPEC 16.50, v046-b78)', async () => {
+    const target = await freshRepo('two-missing');
+    const manualsDir = join(box.dir, 'manuals');
+    mkdirSync(manualsDir);
+    writeFileSync(join(manualsDir, 'AGENT-worker.md'), '# worker\n');
+    expect(await box.cli(INIT_ARGS, undefined, { cwd: target, manualsDir })).toBe(1);
+    const reported = box.output
+      .join('')
+      .split('\n')
+      .filter((l) => MANUALS.some((m) => l.includes(m)));
+    expect(reported).toHaveLength(2);
+    expect(reported.filter((l) => l.includes('AGENT-tester.md'))).toHaveLength(1);
+    expect(reported.filter((l) => l.includes('AGENT-reviewer.md'))).toHaveLength(1);
+    expect(reported.some((l) => l.includes('AGENT-worker.md'))).toBe(false);
+    expect(existsSync(join(target, '.collie'))).toBe(false);
+    expect(existsSync(join(target, '.gitignore'))).toBe(false);
+    expect(agentFiles(target)).toEqual([]);
+  });
+
+  it('init writes no manual on the paths that write nothing (SPEC 16.50, v046-b78)', async () => {
+    // Path 1: .collie/collie.toml exists and --force is not given.
+    const existing = await freshRepo('has-config');
+    mkdirSync(join(existing, '.collie'));
+    const config = '# an existing config, left as is\n';
+    writeFileSync(join(existing, '.collie', 'collie.toml'), config);
+    expect(await box.cli(INIT_ARGS, undefined, { cwd: existing })).toBe(1);
+    expect(box.output.join('')).toContain('already exists');
+    expect(readFileSync(join(existing, '.collie', 'collie.toml'), 'utf8')).toBe(config);
+    expect(agentFiles(existing)).toEqual([]);
+
+    // Path 2: origin is not a GitHub URL and --repo is not given.
+    box.output.length = 0;
+    const gitlab = await freshRepo('gitlab-origin');
+    await git(gitlab, ['remote', 'add', 'origin', 'https://gitlab.example/a/b.git']);
+    expect(await box.cli(['init', '--name', 'widgets'], undefined, { cwd: gitlab })).toBe(1);
+    expect(box.output.join('')).toContain('pass --repo <url>');
+    expect(agentFiles(gitlab)).toEqual([]);
   });
 
   it('show prints acceptance commands in their parsed form', async () => {
