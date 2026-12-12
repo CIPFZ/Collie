@@ -139,7 +139,7 @@
 | 129 | v046-b65 | R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（带情形） | v046-b43, v046-b55 | passed |
 | 130 | v046-b66 | 测试补硬（五）：固定版本目录的三处（只改测试） | v046-b57 | passed |
 | 131 | v046-b67 | 测试补硬（六）：`bash_deny` 分段的三处（只改测试） | v046-b60 | passed |
-| 132 | v046-b68 | R2 和 `follow` 的 `git push` 带时限（带情形） | v046-b44, v046-b59 | pending |
+| 132 | v046-b68 | R2 和 `follow` 的 `git push` 带时限（带情形） | v046-b44, v046-b59 | passed |
 | 133 | v046-b69 | 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（带情形） | v046-b61 | pending |
 | 134 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | pending |
 | 135 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | pending |

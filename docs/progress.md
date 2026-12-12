@@ -2999,4 +2999,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b68 · r-20261212020716 · PASS
+
+- 时间：2026-12-12T02:56:33.349Z
+- 裁定：规则 10，条目 1~3 逐条做到（配置项与缺省 120、push 的可选毫秒时限与 SIGTERM→宽限→SIGKILL 的进程组信号、错误写明超时与时限、run.ts 7 处与 follow.ts 2 处全部带配置值、记账与补推不变），额外禁止一条未犯，点名之外无断言改动；实验证明进程组与 SIGKILL 阶梯实际有效。遗留的三处都是验收测试覆盖不到（撤掉实现不会有测试失败），按第 3 节记入 test_gaps，不影响通过。
+- 提交：`c458246`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1837 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b68` → exit 0，12 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48920121729
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
