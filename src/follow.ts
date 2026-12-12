@@ -20,6 +20,7 @@ import { git, isAncestor, push, revParse } from './git.js';
 import { parseNext, decide, type FollowState, type DecideAction } from './handoff.js';
 import { notify as realNotify, type NotifyFetch } from './notify.js';
 import { loadConfig } from './config.js';
+import { DEFAULT_PUSH_TIMEOUT_SECS } from './schema/index.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -665,10 +666,25 @@ interface SyncResult {
   syncFailed: boolean;
 }
 
+/**
+ * SPEC 16.44 (v046-b68): time limit for `follow`'s pushes, in milliseconds.
+ * Reads `[limits] push_timeout_secs`; when the config cannot be read the
+ * schema default applies (the push then fails for the same reason the config
+ * does, and is recorded as usual).
+ */
+function pushTimeoutMs(root: string): number {
+  try {
+    return loadConfig(root).limits.push_timeout_secs * MS_PER_SEC;
+  } catch {
+    return DEFAULT_PUSH_TIMEOUT_SECS * MS_PER_SEC;
+  }
+}
+
 async function syncWithRemote(
   root: string,
   sendNotify: NotifySender,
   notifiedSet: ReadonlySet<string>,
+  pushLimitMs: number,
 ): Promise<SyncResult> {
   const newNotified: string[] = [];
 
@@ -725,7 +741,7 @@ async function syncWithRemote(
   // Case 2: local is ahead, remote has no new commits → push
   if (remoteIsAncOfLocal) {
     try {
-      await push(root, 'origin', 'main');
+      await push(root, 'origin', 'main', pushLimitMs);
       return { localAhead: false, newNotified, syncFailed };
     } catch {
       const shaPrefix = localHead.slice(0, SHA_PREFIX_LEN);
@@ -764,7 +780,7 @@ async function syncWithRemote(
       await git(root, ['pull', '--rebase', '--quiet', 'origin', 'main']);
       // Rebase succeeded, now push
       try {
-        await push(root, 'origin', 'main');
+        await push(root, 'origin', 'main', pushLimitMs);
         return { localAhead: false, newNotified, syncFailed };
       } catch {
         const newHead = (await git(root, ['rev-parse', 'HEAD'])).trim();
@@ -808,7 +824,7 @@ async function doSyncCycle(
   sendNotify: NotifySender,
 ): Promise<void> {
   const notifiedSet = new Set(stateJson.notified);
-  const syncResult = await syncWithRemote(root, sendNotify, notifiedSet);
+  const syncResult = await syncWithRemote(root, sendNotify, notifiedSet, pushTimeoutMs(root));
   if (syncResult.newNotified.length > 0) {
     stateJson.notified = [...stateJson.notified, ...syncResult.newNotified];
     saveFollowState(root, stateJson);

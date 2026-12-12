@@ -1264,7 +1264,12 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
         } else {
           // verdict.push_failed sha matches HEAD and is not on remote: push it.
           try {
-            await push(root, ctx.remote, config.ci.expected_branch);
+            await push(
+              root,
+              ctx.remote,
+              config.ci.expected_branch,
+              config.limits.push_timeout_secs * MS_PER_SECOND,
+            );
             rec.record('verdict.pushed', {
               sha: headSha,
               remote: ctx.remote,
@@ -1492,7 +1497,12 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
 
     // SPEC 12.1: push the verdict commit to remote (escalation path).
     try {
-      await push(root, ctx.remote, config.ci.expected_branch);
+      await push(
+        root,
+        ctx.remote,
+        config.ci.expected_branch,
+        config.limits.push_timeout_secs * MS_PER_SECOND,
+      );
       const pushSha = await revParse(root, 'HEAD');
       rec.record('verdict.pushed', {
         sha: pushSha,
@@ -2082,7 +2092,12 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
 
       // SPEC 12.1: push the verdict commit to remote.
       try {
-        await push(root, ctx.remote, config.ci.expected_branch);
+        await push(
+          root,
+          ctx.remote,
+          config.ci.expected_branch,
+          config.limits.push_timeout_secs * MS_PER_SECOND,
+        );
         const pushSha = await revParse(root, 'HEAD');
         rec.record('verdict.pushed', {
           sha: pushSha,
@@ -2602,7 +2617,12 @@ export async function runBatch(ctx: RunContext): Promise<RunOutcome> {
 
     // SPEC 12.1: push the verdict commit to remote.
     try {
-      await push(root, ctx.remote, config.ci.expected_branch);
+      await push(
+        root,
+        ctx.remote,
+        config.ci.expected_branch,
+        config.limits.push_timeout_secs * MS_PER_SECOND,
+      );
       const pushSha = await revParse(root, 'HEAD');
       rec.record('verdict.pushed', {
         sha: pushSha,
@@ -2882,6 +2902,8 @@ async function batchCleanup(
   rec: Recorder,
   remote: string,
   branch: string,
+  /** SPEC 16.44: time limit for the cleanup push, in milliseconds. */
+  pushTimeoutMs: number,
 ): Promise<void> {
   // SPEC 16.18: check worktree for tracked file changes.
   const ws = await status(root);
@@ -2984,7 +3006,7 @@ async function batchCleanup(
   rec.record('r2.commit', { sha: cleanupSha, subject });
   // Push cleanup commit; verdict.pushed / verdict.push_failed.
   try {
-    await push(root, remote, branch);
+    await push(root, remote, branch, pushTimeoutMs);
     rec.record('verdict.pushed', { sha: cleanupSha, remote, branch });
   } catch (pushError) {
     rec.record('verdict.push_failed', {
@@ -3509,7 +3531,14 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
       // BLOCK or escalation: stop.
       // Status already updated to 'blocked' inside runBatch when updateBacklogStatus=true.
       // SPEC 16.18: cleanup rescue commits and acceptance tests before finishing.
-      await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
+      await batchCleanup(
+        root,
+        currentBatchId,
+        queueRec,
+        ctx.remote,
+        config.ci.expected_branch,
+        config.limits.push_timeout_secs * MS_PER_SECOND,
+      );
       return finishQueue('blocked', EXIT_CODES.BLOCK);
     }
 
@@ -3552,7 +3581,12 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
         }
         // SPEC 16.20: push per SPEC 12.1; on failure record verdict.push_failed.
         try {
-          await push(root, ctx.remote, config.ci.expected_branch);
+          await push(
+            root,
+            ctx.remote,
+            config.ci.expected_branch,
+            config.limits.push_timeout_secs * MS_PER_SECOND,
+          );
           const pushSha = await revParse(root, 'HEAD');
           queueRec.record('verdict.pushed', {
             sha: pushSha,
@@ -3566,7 +3600,14 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
           });
         }
         // SPEC 16.20: cleanup rescue commits and acceptance tests before finishing.
-        await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
+        await batchCleanup(
+          root,
+          currentBatchId,
+          queueRec,
+          ctx.remote,
+          config.ci.expected_branch,
+          config.limits.push_timeout_secs * MS_PER_SECOND,
+        );
         return finishQueue('rule9_same_head', EXIT_CODES.BLOCK);
       }
     }
@@ -3595,7 +3636,12 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
     // SPEC 13.10 (v04-b07): push the fix_max commit per SPEC 12.1;
     // on failure record verdict.push_failed, on success verdict.pushed.
     try {
-      await push(root, ctx.remote, config.ci.expected_branch);
+      await push(
+        root,
+        ctx.remote,
+        config.ci.expected_branch,
+        config.limits.push_timeout_secs * MS_PER_SECOND,
+      );
       const pushSha = await revParse(root, 'HEAD');
       queueRec.record('verdict.pushed', {
         sha: pushSha,
@@ -3610,7 +3656,14 @@ export async function runQueue(ctx: QueueContext): Promise<QueueOutcome> {
     }
     queueRec.record('escalated', { reason: 'fix_max', batch_id: currentBatchId });
     // SPEC 16.18: cleanup rescue commits and acceptance tests before finishing.
-    await batchCleanup(root, currentBatchId, queueRec, ctx.remote, config.ci.expected_branch);
+    await batchCleanup(
+      root,
+      currentBatchId,
+      queueRec,
+      ctx.remote,
+      config.ci.expected_branch,
+      config.limits.push_timeout_secs * MS_PER_SECOND,
+    );
     return finishQueue('fix_max', EXIT_CODES.BLOCK);
   }
 }

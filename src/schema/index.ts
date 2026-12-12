@@ -62,6 +62,14 @@ export const DEFAULT_API_RETRY_WAIT_SECS = 300;
 // eslint-disable-next-line no-restricted-syntax -- SPEC 16.28: smoke max seconds default, named constant
 export const DEFAULT_SMOKE_MAX_SECS = 60;
 
+/**
+ * SPEC 16.44 (v046-b68): default push_timeout_secs — how long `git push` may
+ * run before the child is cut off (SIGTERM, then SIGKILL). Used when the field
+ * is absent from collie.toml.
+ */
+// eslint-disable-next-line no-restricted-syntax -- SPEC 16.44: push timeout default, named constant
+export const DEFAULT_PUSH_TIMEOUT_SECS = 120;
+
 /** JSON value, the only payload an NDJSON event line can round-trip losslessly (SPEC 3.6). */
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -174,6 +182,8 @@ export const LimitsSchema = z.strictObject({
     .default(DEFAULT_API_RETRY_WAIT_SECS),
   /** SPEC 16.28: preflight --smoke runner max seconds; optional, defaults to 60. */
   smoke_max_secs: z.number().int().positive().optional().default(DEFAULT_SMOKE_MAX_SECS),
+  /** SPEC 16.44: `git push` time limit in seconds; optional, defaults to 120. */
+  push_timeout_secs: z.number().int().positive().optional().default(DEFAULT_PUSH_TIMEOUT_SECS),
 });
 export type Limits = z.infer<typeof LimitsSchema>;
 

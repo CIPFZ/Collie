@@ -57,6 +57,7 @@ const validConfig: CollieConfig = {
     worktree_secs: 1800,
     api_retry_wait_secs: 300,
     smoke_max_secs: 60,
+    push_timeout_secs: 120,
   },
   verify: { commands: ['npm run lint', 'npm run typecheck', 'npm test'] },
   ci: { provider: 'github-actions', expected_branch: 'main' },

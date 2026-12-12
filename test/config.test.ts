@@ -134,6 +134,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
       worktree_secs: 1800,
       api_retry_wait_secs: 300,
       smoke_max_secs: 60,
+      push_timeout_secs: 120,
     });
   });
 
