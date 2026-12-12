@@ -56,12 +56,13 @@ commands = ["npm run lint", "npm run typecheck", "npm test"]
 static = ["npm run lint", "npm run typecheck"]
 
 # SPEC 16.38；交给 agent 子进程的环境只留允许清单里的变量（可选；缺省清单见下）
-# 每一项是完整的变量名、以 `*` 结尾的前缀（如 LC_*）或以 `*` 开头的后缀（如 *_proxy）。
+# 每一项是完整的变量名、以 `*` 结尾的前缀（如 LC_*）或以 `*` 开头的后缀（如 *_proxy）；两头都带 `*` 的不合法。
 # 不写这一段时用缺省清单：PATH、HOME、TMPDIR、SHELL、LANG、TERM、LC_*、*_PROXY、*_proxy、
-# NO_PROXY、IS_SANDBOX、SSH_AUTH_SOCK、ANTHROPIC_*、npm_config_*。
+# NO_PROXY、IS_SANDBOX、SSH_AUTH_SOCK、ANTHROPIC_API_KEY、ANTHROPIC_AUTH_TOKEN、ANTHROPIC_BASE_URL、
+# npm_config_*、CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS（17 项，SPEC 16.45）。
 # 别的模型网关要带的变量（BASE_URL、自定义鉴权变量等）在这里加；GITHUB_TOKEN、GH_TOKEN 一律不传。
 # [env]
-# allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_*", "npm_config_*"]
+# allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]
 
 [ci]
 # SPEC 3.1；用于核对 CI 实际监听分支，防止「假全绿」（铁律 5）

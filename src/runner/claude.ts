@@ -76,13 +76,17 @@ export interface ClaudeRunnerOptions {
 export const CLAUDE_SDK_PACKAGE = '@anthropic-ai/claude-agent-sdk';
 
 /**
- * SPEC 16.38 (v046-b61): the env allow list used when collie.toml has no
- * `[env]` section. An entry ending in `*` matches by prefix, one starting with
- * `*` matches by suffix, anything else must be the full name. The list is the
- * operator's two experiments (SPEC 14.48, 14.49): the model endpoint needs only
- * `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL`, `IS_SANDBOX` is for CLIs run as
- * root, `SSH_AUTH_SOCK` lets workers push over an ssh agent, and `npm_config_*`
- * keeps `npm` / `npx` working inside the agent.
+ * SPEC 16.38 (v046-b61), 16.45 (v046-b69): the env allow list used when
+ * collie.toml has no `[env]` section. An entry ending in `*` matches by prefix,
+ * one starting with `*` matches by suffix, anything else must be the full name.
+ * The list is the operator's two experiments (SPEC 14.48, 14.49): the model
+ * endpoint needs only the three `ANTHROPIC_` names below — v046-b69 narrowed
+ * the old `ANTHROPIC_*`, which also forwarded the dozen `ANTHROPIC_` variables
+ * the session that starts `follow` happens to set (SPEC 14.53) — `IS_SANDBOX`
+ * is for CLIs run as root, `SSH_AUTH_SOCK` lets workers push over an ssh agent,
+ * and `npm_config_*` keeps `npm` / `npx` working inside the agent.
+ * `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` (SPEC 14.53) is what keeps prompt
+ * caching working on this endpoint; without it the cost was 3.5-4x.
  */
 export const DEFAULT_ENV_ALLOW: readonly string[] = [
   'PATH',
@@ -97,8 +101,11 @@ export const DEFAULT_ENV_ALLOW: readonly string[] = [
   'NO_PROXY',
   'IS_SANDBOX',
   'SSH_AUTH_SOCK',
-  'ANTHROPIC_*',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'ANTHROPIC_BASE_URL',
   'npm_config_*',
+  'CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS',
 ];
 
 /** SPEC 16.38 (v046-b61): does one allow-list entry cover this variable name? */

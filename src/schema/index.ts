@@ -188,12 +188,13 @@ export const LimitsSchema = z.strictObject({
 export type Limits = z.infer<typeof LimitsSchema>;
 
 /**
- * SPEC 16.38 (v046-b61): one `[env].allow` entry. Either a full variable name,
- * a prefix ending in `*` (prefix match) or a suffix starting with `*` (suffix
- * match); the remaining characters are letters, digits and underscore, and the
- * name cannot start with a digit.
+ * SPEC 16.38 (v046-b61), 16.45 (v046-b69): one `[env].allow` entry. Either a
+ * full variable name, a prefix ending in `*` (prefix match) or a suffix
+ * starting with `*` (suffix match) — never both, so `*A*` is invalid; the
+ * remaining characters are letters, digits and underscore, and the name cannot
+ * start with a digit.
  */
-export const ENV_ALLOW_ITEM_PATTERN = /^(\*?[A-Za-z_][A-Za-z0-9_]*\*?)$/;
+export const ENV_ALLOW_ITEM_PATTERN = /^(?:\*[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*\*?)$/;
 
 /**
  * A single `[env].allow` item. The error names the offending item; the config
