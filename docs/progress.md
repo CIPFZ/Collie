@@ -3016,4 +3016,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b69 · r-20261212025637 · PASS
+
+- 时间：2026-12-12T03:24:48.046Z
+- 裁定：规则 10，缺省清单收成 SPEC 3.1 的 17 项，两头都带 * 的项被拒且报错指出是哪一项，改动只在条目允许的三个文件里；撤回实验表明清单每一项、正则和报错项名都有验收用例守着。
+- 提交：`7399570`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1848 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b69` → exit 0，11 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48923637288
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
