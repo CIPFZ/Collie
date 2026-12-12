@@ -3033,4 +3033,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b73 · r-20261212065706 · PASS
+
+- 时间：2026-12-12T07:23:29.694Z
+- 裁定：规则 10，两行模板 bash_deny 解析出来与 R1 给的正则逐字相同，config.test.ts 只改了点名的四处，范围与额外禁止都满足；撤除实验 1–4 都被验收测试抓住。另外交给 R1 参考：git -c 名="带 空格" commit、git -p/-P push 两种写法会放过，这是 R1 那条正则本身的边界；git -C $(pwd) push 放过则出在 src/runner/claude.ts 的分段，本批次不碰。
+- 提交：`4c54d95`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1881 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b73` → exit 0，29 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48945407874
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
