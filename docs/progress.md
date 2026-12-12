@@ -3117,4 +3117,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b76 · r-20261212104900 · PASS
+
+- 时间：2026-12-12T11:14:58.332Z
+- 裁定：规则 10，两条用例都和条目一致，撤掉 SIGKILL、把 timeoutMs 改回可选都会让对应用例失败；只加不改，没有动 src/，进程和临时目录都清理了。带默认值的可选写法拦不住，记为测试缺口。
+- 提交：`89d5839`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1894 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/git.test.ts test/invariants.test.ts` → exit 0，122 passed, 0 failed
+  - `grep -qF "a helper that ignores SIGTERM is gone shortly after the grace" test/git.test.ts && grep -qF "src/git.ts push takes a required time limit" test/invariants.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48966367653
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
