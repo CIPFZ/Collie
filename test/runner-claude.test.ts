@@ -1718,3 +1718,78 @@ describe('runner-claude: splitSimpleCommands (SPEC 16.37 v046-b60)', () => {
     expect(splitSimpleCommands('echo " #" ; git push')).toEqual(['echo " #" ', 'git push']);
   });
 });
+
+describe('bash_deny split: word start after a quote, elif/else/while/until, comment stops at end of line (SPEC 16.37, v046-b67)', () => {
+  // SPEC 16.43: the reviewer's hook with the repo config must deny each command
+  // below; each case turns red when the matching part of splitSimpleCommands breaks.
+
+  /** Extracts the PreToolUse hook from a reviewer run using the real config. */
+  async function getReviewerHook(): Promise<
+    (input: HookInput, id: string, opts: { signal: AbortSignal }) => Promise<unknown>
+  > {
+    const { query, calls } = scripted([success()]);
+    await new ClaudeRunner(config, { query }).run(
+      opts({
+        role: 'reviewer',
+        allowedTools: config.agent.reviewer.allowed_tools,
+        maxTurns: config.agent.reviewer.max_turns,
+      }),
+    );
+    const matchers = calls[0]?.options?.hooks?.PreToolUse;
+    expect(matchers).toBeDefined();
+    const hookFn = matchers?.[0]?.hooks[0];
+    expect(hookFn).toBeTypeOf('function');
+    return hookFn as unknown as (
+      input: HookInput,
+      id: string,
+      opts: { signal: AbortSignal },
+    ) => Promise<unknown>;
+  }
+
+  async function decisionFor(command: string): Promise<string | undefined> {
+    const hookFn = await getReviewerHook();
+    const input = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command },
+      tool_use_id: 'tu_b67',
+    } as unknown as HookInput;
+    const result = await hookFn(input, 'tu_b67', { signal: AbortSignal.timeout(5000) });
+    return (result as { hookSpecificOutput?: { permissionDecision?: string } }).hookSpecificOutput
+      ?.permissionDecision;
+  }
+
+  it('control: a harmless command is allowed by the same hook', async () => {
+    expect(await decisionFor('echo "a" ; git log')).toBeUndefined();
+  });
+
+  // A closing quote leaves the word open, so the # right after it is not a comment.
+  it('denies echo "a"# ; git push (# right after a closing double quote)', async () => {
+    expect(await decisionFor('echo "a"# ; git push')).toBe('deny');
+  });
+
+  it("denies echo 'a'# ; git push (# right after a closing single quote)", async () => {
+    expect(await decisionFor("echo 'a'# ; git push")).toBe('deny');
+  });
+
+  it('denies while git push; do break; done', async () => {
+    expect(await decisionFor('while git push; do break; done')).toBe('deny');
+  });
+
+  it('denies until git push; do :; done', async () => {
+    expect(await decisionFor('until git push; do :; done')).toBe('deny');
+  });
+
+  it('denies if false; then :; elif git push; then :; fi', async () => {
+    expect(await decisionFor('if false; then :; elif git push; then :; fi')).toBe('deny');
+  });
+
+  it('denies if true; then :; else git push; fi', async () => {
+    expect(await decisionFor('if true; then :; else git push; fi')).toBe('deny');
+  });
+
+  // The comment runs to the end of its line; the newline still separates.
+  it('denies git push on the line after a trailing comment', async () => {
+    expect(await decisionFor('echo a # x\ngit push')).toBe('deny');
+  });
+});
