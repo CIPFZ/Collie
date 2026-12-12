@@ -3069,4 +3069,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b71 · r-20261212074423 · PASS
+
+- 时间：2026-12-12T08:11:25.766Z
+- 裁定：规则 10，两条新用例与 SPEC 16.41/16.47 一致、纯新增；三个必须变红的条件（去规则号、改回 reviewer 原判、解析不了改成复用）与复用/重复登记的守点均用实验逐个确认，现状无法在条目之外找缺口。
+- 提交：`21c3d68`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1885 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/progress.test.ts test/follow.test.ts` → exit 0，49 passed, 0 failed
+  - `grep -qF "progress title for a skipped reviewer is exact (SPEC 16.41, v046-b71)" test/progress.test.ts && grep -qF "pinned dir: unresolvable sha is not intact; worktree list has one entry (SPEC 16.34, v046-b71)" test/follow.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48949404025
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
