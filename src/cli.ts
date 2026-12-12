@@ -3,10 +3,20 @@
 // `main` takes its collaborators as arguments so tests drive it with the fake
 // runner and a fetch double; only the entry point at the bottom touches the
 // real process.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { FakeRunner } from './runner/fake.js';
+import { REVIEWER_MANUAL } from './roles/reviewer.js';
+import { TESTER_MANUAL } from './roles/tester.js';
+import { WORKER_MANUAL } from './roles/worker.js';
 import { Command, CommanderError } from 'commander';
 import { BACKLOG_RELATIVE_PATH, loadBacklog } from './backlog.js';
 import { loadConfig } from './config.js';
@@ -86,9 +96,14 @@ export interface CliDeps {
   redCheck?: RedCheckFn;
   /** SPEC 16.18: injectable delay for api_error retry wait; forwarded to QueueContext. */
   retryDelay?: (ms: number) => Promise<void>;
+  /** Test hook: directory the three handbooks are copied from by `collie init` (SPEC 16.50). */
+  manualsDir?: string;
 }
 
-const TEMPLATE = join(import.meta.dirname, '..', 'templates', 'collie.toml');
+const COLLIE_ROOT = join(import.meta.dirname, '..');
+const TEMPLATE = join(COLLIE_ROOT, 'templates', 'collie.toml');
+/** Handbooks the three roles read as system prompts; `collie init` copies them (SPEC 16.50). */
+const MANUALS = [WORKER_MANUAL, TESTER_MANUAL, REVIEWER_MANUAL] as const;
 const ISO_SECONDS = /^(?<y>\d{4})-(?<mo>\d{2})-(?<d>\d{2})T(?<h>\d{2}):(?<mi>\d{2}):(?<s>\d{2})/;
 const GITIGNORE_ENTRIES = [
   '.collie/runs/',
@@ -126,6 +141,13 @@ async function init(
   deps: CliDeps,
   opts: { name?: string; repo?: string; force?: boolean },
 ): Promise<number> {
+  // SPEC 16.50: every handbook must be present before anything is written.
+  const manualsDir = deps.manualsDir ?? COLLIE_ROOT;
+  const absent = MANUALS.filter((m) => !existsSync(join(manualsDir, m)));
+  if (absent.length > 0) {
+    for (const m of absent) deps.err(`missing handbook ${m} in ${manualsDir}\n`);
+    return EXIT_CODES.ERROR;
+  }
   const target = join(deps.cwd, CONFIG_RELATIVE_PATH);
   if (existsSync(target) && opts.force !== true) {
     deps.err(`${CONFIG_RELATIVE_PATH} already exists; use --force to overwrite\n`);
@@ -153,6 +175,16 @@ async function init(
     writeFileSync(gitignore, `${existing}${sep}${missing.join('\n')}\n`);
   }
   deps.out(`created ${CONFIG_RELATIVE_PATH} for ${name} (${repo})\n`);
+  // SPEC 16.50: an existing handbook is never touched, --force only covers the config.
+  for (const m of MANUALS) {
+    const dest = join(deps.cwd, m);
+    if (existsSync(dest)) {
+      deps.out(`left ${m} (already exists)\n`);
+    } else {
+      copyFileSync(join(manualsDir, m), dest);
+      deps.out(`created ${m}\n`);
+    }
+  }
   return EXIT_CODES.PASS;
 }
 
