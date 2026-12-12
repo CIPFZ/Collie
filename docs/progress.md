@@ -3050,4 +3050,23 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b70 · r-20261212072334 · PASS
+
+- 时间：2026-12-12T07:44:18.052Z
+- 裁定：规则 10，新用例造出了 end 那一圈，按整行断言动作行带注入时钟的 ISO 时间且正好在「收工」前一行；拿掉打印那一句、只让 end 不打印、时间改用 Date.now()、顺序颠倒，四个实验都让它失败；组名只改一行，用例和断言没动；diff 只涉及这两个文件，不动 src/、不改已有断言。
+- 提交：`5d238a3`
+- 验收命令：7/7 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1882 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/follow.test.ts test/reviewer-isolation.test.ts` → exit 0，56 passed, 0 failed
+  - `grep -qF "follow end action line is printed and timed before 收工 (v046-b70)" test/follow.test.ts` → exit 0，exit 0
+  - `! grep -qF "reviewer-isolation: no write capability" test/reviewer-isolation.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48947484906
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
