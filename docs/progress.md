@@ -2981,4 +2981,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b67 · r-20261212014520 · PASS
+
+- 时间：2026-12-12T02:07:12.430Z
+- 裁定：规则 10，新增一组 9 条用例，标题、钩子取法、角色与 allowedTools 均照条目；逐一撤掉开引号清词首标志、while/until/elif/else 四个关键字、注释只吃到行尾，对应用例均变红；diff 只加不改，仅触及 test/runner-claude.test.ts。
+- 提交：`4f2e702`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1825 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/runner-claude.test.ts` → exit 0，100 passed, 0 failed
+  - `grep -qF "bash_deny split: word start after a quote, elif/else/while/until, comment stops at end of line (SPEC 16.37, v046-b67)" test/runner-claude.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48915834677
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
