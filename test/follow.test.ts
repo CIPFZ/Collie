@@ -2410,6 +2410,174 @@ describe(
   },
 );
 
+// SPEC 16.34 / 16.47 (v046-b71): an existing pinned dir whose 固定版本 cannot be
+// resolved is treated as not intact (deleted; the rebuild fails → notify and
+// back off); an intact dir that is reused stays registered exactly once.
+describe(
+  'pinned dir: unresolvable sha is not intact; worktree list has one entry (SPEC 16.34, v046-b71)',
+  { timeout: 300_000 },
+  () => {
+    let box: Sandbox;
+    let baseSha: string;
+    let pinnedParent: string;
+
+    beforeEach(async () => {
+      box = await Sandbox.create();
+      baseSha = (await git(box.root, ['rev-parse', 'HEAD'])).trim();
+      pinnedParent = join(box.dir, 'pinned');
+      mkdirSync(pinnedParent, { recursive: true });
+    });
+
+    afterEach(() => {
+      box.dispose();
+    });
+
+    /** Fake subprocess: preflight ok, run --continue creates a fresh q- dir, report ok. */
+    function makeSpawn(): { spawn: SpawnFn; runs: () => number } {
+      let runCount = 0;
+      const preflightJson = JSON.stringify({
+        ok: true,
+        checks: [{ name: 'worktree_clean', ok: true }],
+      });
+      // eslint-disable-next-line @typescript-eslint/require-await -- test fake
+      const spawn: SpawnFn = async (cmd) => {
+        const cmdStr = cmd.join(' ');
+        if (cmdStr.includes('preflight')) {
+          return { exitCode: 0, stdout: preflightJson + '\n', stderr: '' };
+        }
+        if (cmdStr.includes('--continue')) {
+          runCount++;
+          mkdirSync(join(box.root, '.collie', 'runs', `q-b71-${String(runCount)}`), {
+            recursive: true,
+          });
+          return { exitCode: 0, stdout: 'done\n', stderr: '' };
+        }
+        if (cmdStr.includes('report')) {
+          return { exitCode: 0, stdout: '# R\n', stderr: '' };
+        }
+        return OK;
+      };
+      return { spawn, runs: () => runCount };
+    }
+
+    async function cycle(
+      spawn: SpawnFn,
+      clock: ReturnType<typeof createFakeClock>,
+      notifications: string[],
+    ): Promise<void> {
+      await follow({
+        root: box.root,
+        once: true,
+        now: clock.now,
+        sleep: clock.sleep,
+        spawn,
+        sendNotify: collector(notifications),
+        out: () => {
+          /* noop */
+        },
+        pinnedParentDir: pinnedParent,
+      });
+    }
+
+    /** Commit a new base and point next.md at it with the given pinned sha. */
+    async function newBase(pinnedSha: string, tag: string): Promise<string> {
+      writeFileSync(join(box.root, `base-${tag}.txt`), `${tag}\n`);
+      const sha = await box.commitAll(`chore: new base ${tag}`);
+      box.write('docs/ops/next.md', nextRunMd(sha, pinnedSha, 4), box.root);
+      await box.commitAll(`ops: next -> run ${tag}`);
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      return sha;
+    }
+
+    function pinnedEntries(): string[] {
+      return readdirSync(pinnedParent).filter((d) => d.startsWith('collie-r2-'));
+    }
+
+    it('固定版本 unresolvable, same dir name, dir intact → not reused: deleted, rebuild fails, notify and back off', async () => {
+      box.write('docs/ops/next.md', nextRunMd(baseSha, baseSha, 4), box.root);
+      await box.commitAll('ops: next -> run');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      const { spawn, runs } = makeSpawn();
+      const clock = createFakeClock();
+      const notifications: string[] = [];
+
+      await cycle(spawn, clock, notifications);
+      const created = pinnedEntries();
+      expect(created).toHaveLength(1);
+      const dir = join(pinnedParent, created[0] ?? '');
+      expect((await git(dir, ['rev-parse', 'HEAD'])).trim()).toBe(baseSha);
+      expect(runs()).toBe(1);
+      writeFileSync(join(dir, 'marker.txt'), 'marker\n');
+
+      // Same 12-char prefix (same dir name), but no such commit exists.
+      const suffix = baseSha.slice(12, 19) === 'deadbee' ? 'beefcaf' : 'deadbee';
+      const unresolvable = `${baseSha.slice(0, 12)}${suffix}`;
+      await expect(
+        git(box.root, ['rev-parse', '--verify', '--end-of-options', `${unresolvable}^{commit}`]),
+      ).rejects.toThrow();
+      const newBaseSha = await newBase(unresolvable, 'unresolvable');
+      await cycle(spawn, clock, notifications);
+
+      // Not reused: the dir is gone (deleted, rebuild failed), no run started
+      expect(existsSync(dir)).toBe(false);
+      expect(pinnedEntries()).toHaveLength(0);
+      expect(runs()).toBe(1);
+      expect(notifications).toContain(`[Collie] 固定版本目录准备失败：${unresolvable}`);
+      const state = JSON.parse(
+        readFileSync(join(box.root, '.collie', 'follow.json'), 'utf8'),
+      ) as FollowJson;
+      expect(state.retry).toBeDefined();
+      expect(state.retry?.failures).toBe(1);
+      expect(state.retry?.notBefore).toBeGreaterThan(clock.now());
+      expect(state.retryBase).toBe(newBaseSha);
+      // No stale registration left behind
+      const list = await git(box.root, ['worktree', 'list', '--porcelain']);
+      expect(list).not.toContain(created[0] ?? '');
+    });
+
+    it('intact dir reused (not rebuilt) → worktree list registers the pinned dir once, nothing else under its prefix', async () => {
+      box.write('docs/ops/next.md', nextRunMd(baseSha, baseSha, 4), box.root);
+      await box.commitAll('ops: next -> run');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      const { spawn, runs } = makeSpawn();
+      const clock = createFakeClock();
+      const notifications: string[] = [];
+
+      await cycle(spawn, clock, notifications);
+      const created = pinnedEntries();
+      expect(created).toHaveLength(1);
+      const name = created[0] ?? '';
+      const dir = join(pinnedParent, name);
+      writeFileSync(join(dir, 'marker.txt'), 'marker\n');
+
+      await newBase(baseSha, 'reuse');
+      await cycle(spawn, clock, notifications);
+
+      // Reused, not rebuilt: untracked marker kept, second run started
+      expect(existsSync(join(dir, 'marker.txt'))).toBe(true);
+      expect(runs()).toBe(2);
+      expect(pinnedEntries()).toEqual([name]);
+
+      const list = await git(box.root, ['worktree', 'list', '--porcelain']);
+      const worktrees = list
+        .split('\n')
+        .filter((l) => l.startsWith('worktree '))
+        .map((l) => l.slice('worktree '.length));
+      const prefix = `collie-r2-`;
+      const sha12 = baseSha.slice(0, 12);
+      expect(name.startsWith(prefix)).toBe(true);
+      expect(name.endsWith(`-${sha12}`)).toBe(true);
+      const realDir = realpathSync(dir);
+      const samePrefix = worktrees.filter((p) => {
+        const base = p.split('/').pop() ?? '';
+        return base.startsWith(name);
+      });
+      expect(samePrefix).toHaveLength(1);
+      expect([dir, realDir]).toContain(samePrefix[0]);
+    });
+  },
+);
+
 // SPEC 16.46: when next.md is 收工 and the done notification is already sent,
 // the cycle's action is `end`; the action line (with the injected clock as ISO)
 // is printed right before `follow: 收工`.

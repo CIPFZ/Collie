@@ -7,6 +7,7 @@ import {
   BLOCK_START,
   ProgressError,
   type ProgressEntry,
+  renderEntry,
 } from '../src/progress.js';
 
 const evidence: Evidence = {
@@ -118,5 +119,19 @@ describe('progress: Collie owns one marked block and nothing else', () => {
     expect(() => applyEntry(`${BLOCK_END}\n${BLOCK_START}\n`, entry('v01-b04'))).toThrow(
       ProgressError,
     );
+  });
+});
+
+// SPEC 16.41 / 16.47: when the reviewer was skipped and the arbiter downgraded
+// the verdict, the heading names the rule and says the reviewer did not run.
+describe('progress title for a skipped reviewer is exact (SPEC 16.41, v046-b71)', () => {
+  it('heading line is exactly `<batch> · <run> · FIX（reviewer 未跑，规则 9 降级）`', () => {
+    const skipped: ProgressEntry = {
+      ...entry('v046-b71'),
+      decision: { ...decision, final: 'FIX', original: 'PASS', rule: 9, downgraded: true },
+      reviewerSkipped: true,
+    };
+    const heading = renderEntry(skipped).split('\n')[0];
+    expect(heading).toBe('### v046-b71 · r-1 · FIX（reviewer 未跑，规则 9 降级）');
   });
 });
