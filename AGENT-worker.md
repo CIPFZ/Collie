@@ -100,7 +100,8 @@ R2 实测 `remote_has_head=false` 时，SPEC 4.3 规则 9 会把 PASS 降为 FIX
 （v02-b05 第 2 次运行 worker 全程没推送，claims 如实写了 `pushed=false`，仍被判了 PASS，这条规则由此而来。）
 report 里 `pushed` 要在推送**之后**写，写了 `false` 就是在声明这轮不会通过。
 
-**推送可能卡住。** 网络不稳时一条 `git push` 会停上几分钟；命令超过前台的时限会被挪到后台，这时不要干等：用带超时的命令重推一次（`timeout 90 git push origin main`），
+**推送可能卡住。** 网络不稳时一条 `git push` 会停上几分钟。**每一次推送都写成带时限的**：`timeout 90 git push --quiet origin main`，不要先裸推一次再补带超时的。
+它超时了，用同一条命令再推一次；还不行，在「偏离或疑问」里写明，`pushed` 照实写。
 用 `git status -sb` 确认本地不再领先，再往下做。**结束回合之前，确认推送已经上了远端，也没有留着没结束的后台命令。**
 回合结束后你不再产生事件，R2 等到 `stall_secs` 就会按卡死结束这个会话（v046-b54 的 worker 在等一条卡住的后台推送，多等了 6 分钟）。
 

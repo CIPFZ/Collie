@@ -59,10 +59,13 @@
 > 写缺省清单、白名单这类「放行哪些」的东西时按需要逐个写名字，不写通配的一类（b61 的 `ANTHROPIC_*` 把那个会话带来的 12 个变量也放了进去）。往配置里加一个带缺省值的可选项时，查一遍 `test/config.test.ts` 的 `has the limits of SPEC 3.1` 有没有整份比较。
 > R1 签发自查（v046-b61 落地后、b65、b66 后，SPEC 14.53）：改了 agent 怎么调模型接口的东西（环境、模型、提示词），落地后的第一轮请操作员对用量（每个会话没命中缓存的输入 token）和花费。
 > 写「接口要哪些变量」的清单时，除了认人、找路的，还要问「CLI 在这台机器上要带着哪个变量才和操作员试的时候一个样」。情形里写「有 A、没有 B」之前先想一遍会不会太弱，要求完整写法的把完整写法写进情形（b65 的 S4：标题的规则号去掉也不红）。
-> 在本项目配置里写一份会代替缺省值的整段时，记下什么时候把它去掉（v046-b69 进了固定版本之后去掉 `[env]`）。
+> 本项目配置里写一份会代替缺省值的整段时，记下什么时候把它去掉（v046-b69 进了固定版本之后去掉 `[env]`；2026-12-12 已去掉，SPEC 14.54）。
+> R1 签发自查（v046-b68 后，SPEC 14.54）：给一个函数加「防卡死」这类参数时写成必填的；写成可选的，每一处调用都要靠用例逐个守（v046-b68 的 `push` 写成可选，9 处调用里 6 处没有用例守）。改：v046-b74。
+> 手册里写「某某会被拦下」时，同时写清被拦下之后怎么办、哪种写法是可以的（测试 agent 被拦的 `git checkout -- src` 本来是撤自己改动的正当做法，手册没说该用 `git restore`，它自己换写法过去了，没提）。
+> 汇报里说某个显示是几位 sha 之前，先看渲染的地方是不是有意缩短的（`progress.md` 的「提交」一行用的是 `short()`）。
 
-更新时间：2026-12-11
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；队列从 v046-b67 起，固定版本 `6f5e55d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+更新时间：2026-12-12
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；v046-b67、b68、b69 已通过（SPEC 14.54；b68 的 reviewer 查出的测试缺口由 v046-b74 补）；队列从 v046-b73 起，固定版本 `7c9387d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -141,8 +144,10 @@
 | 131 | v046-b67 | 测试补硬（六）：`bash_deny` 分段的三处（只改测试） | v046-b60 | passed |
 | 132 | v046-b68 | R2 和 `follow` 的 `git push` 带时限（带情形） | v046-b44, v046-b59 | passed |
 | 133 | v046-b69 | 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（带情形） | v046-b61 | passed |
-| 134 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | pending |
-| 135 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | pending |
+| 134 | v046-b73 | 模板的缺省 `bash_deny` 认得 git 的全局选项；名单加 `switch`、`clean`（带情形） | v046-b55, v046-b60 | pending |
+| 135 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | pending |
+| 136 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | pending |
+| 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -3266,9 +3271,98 @@ reviewer 另查出三处：缺省清单少一项没有用例红；`allow = []` �
 - 为了让验收命令通过而改注释或字面（铁律 26）
 - 测试里拉起真实的 runner 或真实网络请求；在 `process.env` 里留下测试放的变量
 
+## v046-b73 模板的缺省 `bash_deny` 认得 git 的全局选项；名单加 `switch`、`clean`（带情形）
+
+优先级：134　依赖：v046-b55, v046-b60
+
+第四十三次队列里，钩子第一次在真实运行中拦下命令，被拦的测试 agent 换了写法就过去了：`git -C . push`、把命令写进脚本再执行；`git checkout -- src` 换成 `git restore src`（SPEC 14.54）。
+R1 用真钩子喂了一遍：`git -C . push`、`git -C "$D/proj" push …`、`git -c … commit`、`git --git-dir /x push` 都放行，`git switch`、`git clean` 也不在名单里。测试 agent 和 reviewer 的工作目录都是本仓库的 git worktree，和主仓库共用引用与远端，所以「命令开头的 `git push`」之外的自然写法也要认。
+这一批只改模板里那两条正则和钉着它们的用例；运行器的分段与匹配（`src/runner/claude.ts`）不动。`restore` 有意不进名单：它是 reviewer 和测试 agent 撤自己目录里改动的正路。
+按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b73/`；你只改模板和点名的用例，不能改那个目录。
+
+情形：
+- S1 [新] 用模板配置的 reviewer 钩子（配置用 `templateConfig()`，取钩子的办法照 `test/runner-claude.test.ts` 里 v046-b67 那一组）。下面每一条都拒绝：`git -C . push`；`git -C "$D/proj" push -q "$D/origin.git" HEAD:main`；`git -c core.hooksPath=/x -C . commit -m x`；`git --no-pager --git-dir=/x push origin main`；`git --git-dir /x push origin main`；`git -C /data/workspace/collie-ops clean -fdx`；`git -C . switch main`
+- S2 [新] 同一个钩子，名单里新加的两个子命令不带选项也拒绝：`git switch main`、`git switch -c tmp`、`git clean -fdx`
+- S3 [新] 用模板配置的 tester 钩子（`agent.tester` 的 `bash_deny`，取 `options.hooks.PreToolUse` 的办法同上）：`git -C . push`、`git switch main`、`git clean -fdx` 各拒绝
+- K1 [保持] 同一个 reviewer 钩子，带了选项但子命令不在名单里的照旧放行：`git -C . status`、`git --no-pager log`、`git -C . log --oneline --grep commit`、`git -C . restore src`、`git restore src`、`git -C . fetch origin`、`git -C . ls-remote origin main`、`git -C . merge-base --is-ancestor a b`、`git --version`
+- K2 [保持] 名单原有的行为不变：`cd x && git push`、`git checkout -- src`、`git stash`、`git branch -D x`、`gh api repos` 拒绝；`git merge-base --is-ancestor a b`、`git branch -v` 放行
+
+接口：
+- 模板配置：`test/support/template-config.ts` 的 `templateConfig()`；两条正则是模板里 `[agent.reviewer]` 和 `[agent.tester]` 的 `bash_deny`
+- 钩子：`src/runner/claude.ts` 导出的 `ClaudeRunner`；替身 `query` 与 `scripted` 照 `test/runner-claude.test.ts` 开头。以角色 `reviewer`（或 `tester`）跑一次，替身收到的 `options.hooks.PreToolUse[0].hooks[0]` 就是钩子函数；喂给它一条 `tool_name` 是 `Bash`、`tool_input.command` 是命令的输入，返回里 `hookSpecificOutput.permissionDecision` 是 `deny` 就是拒绝，返回 `{}` 就是放行
+- 分段的规矩见 SPEC 11.2、16.34、16.37；这一批改什么见 16.48
+
+条目：
+1. 读 SPEC 11.2 与 16.48。`templates/collie.toml` 里 `[agent.reviewer]` 和 `[agent.tester]` 的两行 `bash_deny`：第一条正则换成「认得 git 的全局选项，名单里加 `switch`、`clean`」。R1 用真钩子试过一个写法（正则的原样；放进 TOML 字符串时反斜杠、引号怎么转义由你定），39 条命令里 23 条拒绝、16 条放行，和情形逐条对得上：
+   `^\s*git\s+(?:(?:-[Cc]\s+(?:"[^"]*"|'[^']*'|(?:\\.|[^\s"'\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\s+|=)(?:"[^"]*"|'[^']*'|(?:\\.|[^\s"'\\;&|])+)|--[a-z-]+(?:=(?:"[^"]*"|'[^']*'|(?:\\.|[^\s"'\\;&|])+))?)\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\s+-[dDm]|worktree|stash|switch|clean)(?=\s|$)`
+   它的意思：`git` 后面可以先跟任意个全局选项——`-C <目录>`、`-c <名=值>`、`--exec-path`、`--git-dir`、`--work-tree`、`--namespace`、`--super-prefix` 各带一个值（值可以带单引号、双引号，可以带反斜杠转义）；别的不带值的长选项，或者写成 `--选项=值`——然后是名单里的子命令。你可以用它，也可以写得更好，以情形为准。`gh` 那一条不变。两行后面的注释照旧。
+2. `test/config.test.ts` 里钉着模板那两条正则的四处跟着换：`VALID_TOML` 里 `[agent.reviewer]`、`[agent.tester]` 的 `bash_deny` 两行；`has the reviewer agent of SPEC 3.1, with Write/Edit for scratch experiments`、`has the tester agent of SPEC 16.10` 两条用例里 `toEqual` 的 `bash_deny`。只换正则那一个字符串，其余每一项不动。
+3. 不改别的文件。R1 查过：不动 `src/`（分段在 `src/runner/claude.ts`，这一批不碰它）；`test/runner-claude.test.ts` 里用模板配置的钩子做断言的两组（`runner-claude: bash_deny positive/negative with repo toml patterns (v03-b03-fix2)` 和 v046-b67 那一组）拒绝和放行的命令都不带全局选项，也不是 `switch`、`clean`，照旧成立。已有断言除第 2 条点名的四处外一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `templates/collie.toml`、`test/config.test.ts`。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改；这一批没有新函数，不加单元测试。`.collie/collie.toml` 你不能改（本项目配置里的那两行由 R1 在这一批通过之后照模板改）。
+你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b73` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `.collie/collie.toml`、`SPEC.md`）；改 `src/` 下任何文件
+- 把 `restore`、`fetch`、`pull`、`ls-remote`、`log`、`status` 加进名单；去掉名单里原有的任何一个子命令；改 `gh` 那一条
+- 为了让测试过而删除或跳过任何测试；改写第 2 条点名之外的任何断言
+- 新增依赖
+
+## v046-b74 `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形）
+
+优先级：137　依赖：v046-b68
+
+v046-b68 的 reviewer 做实验查出三处验收测试守不住的地方（SPEC 14.54）：宽限之后发 `SIGKILL` 的那一段拿掉，验收测试照旧全过；`src/run.ts` 里裁定推送之外的 6 处、`src/follow.ts` 里分叉之后再推的那一处，拿掉时限实参也没有用例红。
+后两处不逐处补用例，改成让漏传编译不过：`push` 的时限参数从可选改成必填，少传一处就是类型错误。第一处由这一批的 [保持] 情形守住。
+按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b74/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 在 `src/git.ts` 导出的 `push` 上少传时限的一次调用（只有 `cwd`、`remote`、`branch` 三个实参）：这一处调用类型检查报错；带上了第 4 个实参的同一次调用没有错误。用 `typescript` 包的 API 在测试里对 `src/git.ts` 加这样一段调用做一次类型检查，断言诊断里指向这一处调用的错误至少有一条，指向带时限那一次的错误一条都没有
+- K1 [保持] 远端助手忽略 `SIGTERM`（`ext::` 外部助手在 `git-receive-pack` 那一支 `trap '' TERM` 之后一直循环不返回）：`push(工作目录, 'origin', 'main', 200)` 很快带着写明超时的错误返回；返回之后几秒内（宽限是 `src/git.ts` 里的常量，2000 毫秒；等待按它另加余量），命令行里带这个助手路径的进程一个都不剩。把宽限之后发 `SIGKILL` 的那一段拿掉，这条用例必须失败
+
+接口：
+- `src/git.ts` 导出的 `push`、`GitError`；宽限的时长是 `src/git.ts` 里的常量 `PUSH_KILL_GRACE_MS`（2000 毫秒），测试里的等待按它另加余量，不要写死成比它短的数
+- 搭本地裸仓库和让推送挂住的外部助手：照 `test/acceptance/v046-b68/` 里 S1、S3 的搭法（它的 `MAP.md` 里写了）；找残留进程照那一条 S3 的办法（在 `/proc` 里找命令行带沙箱目录的进程）
+- 类型检查用 `typescript` 包的 API（已经是开发依赖，不新增）
+
+条目：
+1. 读 SPEC 16.44 与 16.49。`src/git.ts` 的 `push`：第 4 个参数 `timeoutMs` 从可选改成必填（`timeoutMs: number`）；「没给时限就直接推」的那一支删掉。`src/` 里现有的 9 处调用（`src/run.ts` 7 处、`src/follow.ts` 2 处）都已经带了实参，一处都不用动，也不许改。
+2. 超时之后的做法不变（12.1、16.44）：对子进程的进程组先发 `SIGTERM`，宽限之后发 `SIGKILL`；错误信息写明是超时和时限；推送失败的记账、补推、`follow` 的两处都不变。
+3. 不改别的文件，不改 `push` 返回与抛出的错误的形状。R1 查过：`test/`、`scripts/` 里没有用例直接调用 `push`；`test/acceptance/v046-b68/` 里 S1、S3、S4 和 `keep.test.ts` 的 7 条走的是 `collie run`、`follow`，或者直接调 `push(…, 200)`，照旧成立。已有断言一条都不改。
+   别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/git.ts`。`src/` 下别的文件一个都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。可以给改动的内部函数补单元测试，放在对应的现有测试文件里，只加不改，在「偏离或疑问」里逐条列出（不算证据）。
+你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b74` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/git.ts` 之外的 `src/` 文件
+- 改宽限的时长、信号的次序、`push_timeout_secs` 的缺省值；改推送失败之后的记账与补推
+- 让任何一处调用回到不带时限；新增依赖（`typescript` 已经是开发依赖）
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 测试里访问网络、用真实远端；在系统临时目录里留下仓库、助手脚本和进程
+
 ## v046-b70 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试）
 
-优先级：134　依赖：v046-b63, v046-b62
+优先级：135　依赖：v046-b63, v046-b62
 
 两处小的（SPEC 14.52、16.46）。v046-b63 给「收工」那一行和 `notify_*` 两圈的行补了用例，`end` 那一圈的动作行（`follow: action=end at=…`）还是没有用例守：拿掉时间、甚至整行不打印，全量测试照样全过。
 v046-b62 之后模板里 reviewer 的工具带 `Write`、`Edit`，`test/reviewer-isolation.test.ts` 的组名 `reviewer-isolation: no write capability` 已经不对了。这一批只写测试，不带情形。
@@ -3298,7 +3392,7 @@ v046-b62 之后模板里 reviewer 的工具带 `Write`、`Edit`，`test/reviewer
 
 ## v046-b71 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试）
 
-优先级：135　依赖：v046-b65, v046-b66
+优先级：136　依赖：v046-b65, v046-b66
 
 三处小的（SPEC 14.53、16.47），都是 reviewer 做实验查出来的。v046-b65 的 S4 只断言 `progress.md` 的标题里有「reviewer 未跑」、没有「reviewer 原判」，把规则号去掉也不红。
 v046-b66 没有守住「固定版本解析不了时当不完整」那一句，`git worktree list` 那条断言单独逼不红。实现都对，这一批只写测试，不带情形。

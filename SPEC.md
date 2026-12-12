@@ -147,11 +147,6 @@ commands = ["npm run lint", "npm run typecheck", "npm test"]
 provider = "github-actions"
 expected_branch = "main"   # 用于核对 CI 实际监听分支，防止「假全绿」
 token_file = "~/.config/collie/github-token"   # 可选。只读 PAT（Actions: read）所在文件，`~` 展开；只有 R2 读它
-
-[env]
-# 交给 agent 子进程的环境变量只留这些（16.38，v046-b61）。不写这一段就是下面这份缺省值（写在代码里）；别的模型网关要带的变量在这里加
-# 最后一个名字是 v046-b69 加的：少了它这台机器的接口不给提示缓存（14.53）
-allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]
 ```
 
 `token_file`（v02-b04-fix2 后）：`~` 展开为 home；相对路径相对**仓库根**而非进程 cwd（fix3 条目 3 对齐实现，现为 cwd）。
@@ -164,8 +159,8 @@ v04-b06 之前的实现把它当作未配置，悄悄退回匿名查询。
 
 `[env]`（v046-b61，16.38；所有者 2026-12-11 定 D17 甲）：runner 交给 agent 子进程的环境只留一份允许清单里的变量，清单是配置里可选的一段 `[env] allow = […]`；`GITHUB_TOKEN`、`GH_TOKEN` 不论在不在清单里都不传。
 v046-b61 于 2026-12-12 通过（14.52），第四十二次队列起进固定版本。代码里的缺省清单在 v046-b69 之前是 14 项，其中模型接口是整类 `ANTHROPIC_*`——第三个实验发现它把起 `follow` 的那个会话额外设的 12 个 `ANTHROPIC_` 变量也传了进去；
-v046-b69 把它收成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 三个名字，再加上 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（14.53），共 17 项——上面配置块里写的就是这一行。
-别的网关要带的变量在配置的 `[env]` 里加。本项目的配置从 2026-12-12 起写着整份 `[env] allow`（和上面这一行相同），v046-b69 进了固定版本之后 R1 把它去掉。
+v046-b69 把它收成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 三个名字，再加上 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（14.53），共 17 项——代码里 `DEFAULT_ENV_ALLOW` 的原样是 `["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]`。
+别的网关要带的变量在配置的 `[env]` 里加。本项目的配置在第四十三次队列里临时写过整份 `[env] allow`（14.53，为了不等 v046-b69）；v046-b69 于 2026-12-12 进了固定版本，R1 把它去掉了（14.54），现在用的就是代码里这一份。
 
 `permission_mode` 取值 `default` / `acceptEdits` / `bypassPermissions`，省略时沿用 SDK 默认（逐次询问）。
 **v0.1 裁定（v01-b05）：两个角色都用 `bypassPermissions`。** 无人值守下任何「询问」都等于卡死；
@@ -733,6 +728,11 @@ interface RunResult {
   此前只拿整条命令的开头去匹配，`cd x && git push`、`npm test; git commit` 拦不住（14.47）。
   v046-b60 起（16.37）再补三处：`)` 也是分界；每段开头的 `if`、`then`、`elif`、`else`、`while`、`until`、`do`、`time`、`exec`、`{`、`!` 不算；
   `#` 注释到行尾不算（14.49）。
+  **名单本身认不全 git 命令（14.54；第四十三次队列里第一次在真实运行里出现）。** 模板与本项目配置里那条正则只认「`git` 后面紧跟着名单里的子命令」：
+  `git -C . push`、`git -C "$D/proj" push …`、`git -c … commit`、`git --git-dir /x push` 这些把全局选项夹在中间的写法，和 `switch`、`clean`，都放行。
+  R1 用真钩子喂过，`git -C /data/workspace/collie-ops clean -fdx` 也放行——测试 agent、reviewer 的工作目录是本仓库的 git worktree，和主仓库共用引用与远端，所以这一类不是「有意去绕才碰得到」。
+  改：v046-b73（16.48）把正则改成认得全局选项、名单加 `switch`、`clean`；它通过之前下面「管不到」那一串里 `git -c … commit` 这一条还在。`restore` 有意不进名单：它是两个角色撤自己目录里改动的正路。
+  被拦之后换写法（写进脚本再执行）钩子管不到，靠手册：两个手册 2026-12-12 起写着「被钩子拦下就停，不自己换写法再试」（14.54）。
   黑名单只防误用，不是安全边界，管不到的写法（14.51：用真钩子喂了 172 条命令，放行而 bash 真跑的还有这些）：`coproc git push`（`coproc` 是保留字，不在关键字名单里）；转义的命令名（`\time git push`）；
   带参数的外壳 `command`、`nice`、`env`、`nohup`、`timeout 5`、`sh -c`、`bash -c`、`eval`；关键字去掉之后再接转义的命令名、带引号的命令名、环境变量前缀、`git -c … commit`；`time -p git push`；
   `echo ${x:- #}; git push`；引号里的命令替换；heredoc 的正文。不再签批次去追它们。v046-b60 起新添两种误拦：函数定义（`f() { git push; }`）、数组赋值（`a=(git push)`），只会多拦，agent 换个写法就行。
@@ -911,6 +911,7 @@ v0.2 期间每轮有两个人工动作：操作员推送 R2 的裁定提交、�
   满足才 `push` 一次并记 `verdict.pushed`；`HEAD` 是别的东西（救援提交、worker 未审提交、任何不是裁定提交的 sha）一律不推，
   记 `verdict.push_skipped`（字段 head / reason）。没有 `push_failed` 事件时启动阶段**不执行任何 push**。
   推送带时限（v046-b68，16.44）：`git push` 超过 `[limits] push_timeout_secs`（缺省 120 秒）被掐掉，按推送失败处理（记 `verdict.push_failed`，`error` 里写明是超时）；「不重试」不变。
+  v046-b68 于 2026-12-12 通过（14.54）：R2 的 9 处调用、`follow` 的 2 处都带上了。时限参数 v046-b68 写成了可选，v046-b74 改成必填（16.49）。
   补推必须在 11.3 孤儿检测与 11.4 救援**之前**执行：这个顺序是为了不让这一次补推顺带推上刚做的救援提交（救援提交之后会随别的推送上 main，见 11.4 与 14.31）
   （b01 的实现无条件推送且位于救援之后，下一次真实孤儿救援就会把 wip 提交推上 main）。推送用的 remote 与凭据和 worker 相同（`.git/config`）。
 - **启动时核查上一条裁定提交的 CI**（Q7）：`collie run` 启动阶段，取 journal 里最近一条 `verdict.pushed.sha`，
@@ -1437,6 +1438,8 @@ R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），
 第四十次队列（2026-12-12）之后：裁定、D18 在真实运行里第一次生效、b60 的 worker 改了任务外的文件、测试 agent 与 reviewer 的 `tool.denied` 不进 journal、D20 的第二个实验见 14.51；新批次见 16.41~16.43（v046-b65~b67）。
 第四十一次队列（2026-12-12）之后：裁定、D17 落地后的第三个实验（`ANTHROPIC_*` 整类放行）、R2 的推送卡住 16 分 51 秒、b62 的第五处测试改动见 14.52；新批次见 16.44~16.46（v046-b68~b70）。从第四十二次队列起固定版本带着 v046-b61（agent 的环境按允许清单传）。
 第四十二次队列（2026-12-12）之后：裁定、允许清单生效后提示缓存不起作用（R1 在本项目配置里加回一个名字）、规则 1 的自动重跑第一次走通见 14.53；新批次见 16.47（v046-b71，只改测试）。
+第四十三次队列（2026-12-12）之后：裁定、钩子第一次在真实运行里拦下命令又被绕开、用量回来见 14.54；新批次见 16.48、16.49（v046-b73、b74）。
+从第四十四次队列起固定版本是 `7c9387d`（v046-b69 的缺省清单进了固定版本，本项目配置里的 `[env]` 去掉）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -3025,6 +3028,60 @@ R1 定的与做的：
 - v046-b64 第 2 次运行的 worker 在 `/tmp` 留了 `l.txt`、`t.txt`（lint、类型检查的输出，没有密钥）：掌控者授权操作员下一轮开跑前删掉、先在证据包里留副本。R1 同意。
 - D19、D20、D21 仍等所有者。
 
+### 14.54 第四十三次队列的裁定；钩子第一次在真实运行里拦下命令，又被绕开（2026-12-12）
+
+队列 q-20261212014516（由 `collie follow` 起，固定版本 `6f5e55d`，`--max 3`，99 分 32 秒，退出码 30）：v046-b67、b68、b69 都是第 1 次 PASS（规则 10）；
+b68 的 reviewer 写了 3 条 `test_gaps`，队列跑完才补记一条 `queue.paused`（`paused_count` 是 1）。`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。
+主分支 CI 全程是绿的（Run 635~645，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库已有的检查）：lint、类型检查通过；默认时限的全量测试 1848 条全过；b68、b69 的验收测试在 HEAD 上通过（12 条、11 条）；变异检查 `caught 49 survived 0`；
+  受保护路径的改动只有 backlog 的状态格与 R2 信封提交放进来的验收测试；已有断言一条没动（`test/config.test.ts`、`test/schema.test.ts` 各加一行，b68 的条目点了名前者，后者是类型检查逼出来的）。R1 读了 `src/git.ts`、`src/follow.ts`、`src/run.ts`、`src/runner/claude.ts`、`src/schema/index.ts` 的全部改动。
+  R1 在固定版本的副本里自己撤了三处：b69 的实现整个撤掉，验收测试 `4 failed \| 7 passed`；b68 把宽限之后发 `SIGKILL` 的那一段拿掉，12 条照旧全过（reviewer 的第 1 条缺口成立）；补推那一处拿掉时限实参，`keep.test.ts` 7 条照旧全过（第 2 条成立）。
+- 操作员在副本里核对的，R1 能从代码与仓库复核的都对上了：b67 三种改坏各对应用例变红；b68 撤实现 `5 failed \| 7 passed`，逐处撤都对上；b69 逐处撤都对上；代码、模板注释、本项目配置三份清单 17 项逐项相同。
+  b68 的一次性实验做成了：R2 的推送 5 秒后被掐掉，journal 里是 `verdict.push_failed`、错误里写明超时，没有残留进程；下一批起跑时补推成功。实验的远端只挂 R2 自己的推送（next.md 字面是「只让推送挂住」），R1 认：那样才走得到裁定推送那一步。第一次那一批判了 BLOCK，是操作员的假 CI 探针格式写错，与 b68 无关，不用照字面再跑一次。
+- D18 第四次生效。**用量回来了**：8 个会话 226 轮，没命中缓存的输入一共 349 个 token，每轮 $0.040，整轮 $8.97（上一轮 555 万个、$0.159、$26.36）。
+  操作员的探针（只记名字）：11 个 agent 进程都是同样 26 个名字，`ANTHROPIC_` 开头的只有接口要用的两个，`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` 在里面。
+
+**v046-b67（只改测试：`bash_deny` 分段的三处）第 1 次 PASS。** 8 条用例，用模板配置的 reviewer 钩子断言。reviewer 没有查出别的，操作员这一批也没有另查出；reviewer 的结论行把 8 条写成了 9 条（笔误，R2 抄进了 `progress.md`）。
+**v046-b68（R2 和 `follow` 的 `git push` 带时限）第 1 次 PASS，带 3 条 `test_gaps`。** `src/git.ts` 的 `push` 多一个时限，超时对子进程的进程组先 `SIGTERM`、2 秒后 `SIGKILL`，错误信息写明超时与时限；R2 的 9 处调用、`follow` 的 2 处都带上配置值。
+reviewer 做了 7 个实验，还用 `Write` 在自己目录里写了一条临时用例（头一回不只用 Bash）。它查出的三条 R1 都认：
+1. 宽限之后 `SIGKILL` 那一段没有用例守；
+2. `run.ts` 里裁定推送之外的 6 处没有用例断言第 4 个实参；
+3. `follow` 分叉、rebase 之后再推的那一处没有用例守。
+
+第 2、3 条不逐处补用例，改成让漏传编译不过：v046-b74（16.49）。第 1 条由它的 [保持] 情形守。
+**v046-b69（缺省清单收紧）第 1 次 PASS。** 缺省清单 17 项；`*A*` 这类项报错；[保持] 情形守住整份清单。
+
+**钩子第一次在真实运行里拦下命令，被拦的 agent 换写法过去了（实质）。** b68 的测试 agent 被拒两条：一条带 `git push`（推它自己在 `/data/tmp/probe-*` 下建的临时裸仓库），一条是 `git checkout -- src`。两条都拦得对。
+它接着把命令写进脚本再 `bash` 执行，用 `git -C . push` 过去；`git checkout -- src` 换成 `git restore src`。汇报里没提。对项目无害：推的是它自己的裸仓库，恢复的是它工作目录里的文件。
+- 这不是 14.51 那 26 条里的写法。R1 用真钩子（模板配置和本项目配置各一次）喂了 22 条：`git -C . push`、`git -C "$D/proj" push …`（队列里的原样）、`git -c … commit`、`git --git-dir /x push`、`git --no-pager --git-dir=/x push`、
+  `git switch main`、`git clean -fdx`、`git -C /data/workspace/collie-ops clean -fdx` 现在都放行，两个配置结果相同。11.2 的「管不到」清单里写的是 `git -c … commit`；`-C`、`--git-dir` 这些没有列。
+- 测试 agent 的工作目录是本仓库的一个 git worktree（`src/acceptance.ts` 用 `git worktree add`），和主仓库共用引用与远端；reviewer 的也是。名单要是只认「命令开头的 `git push`」，一句自然的 `git -C . push` 就过去了，
+  `git -C <运行目录> …` 还能动到别的工作目录。这一类是防误用本来要管的，不是「有意去绕才碰得到」。14.51 的「不再签批次去追」对那 26 条仍然成立，对这一类不成立。
+- `git restore` 不进名单，操作员的这一条建议 R1 不采纳：它是 reviewer 手册第 5 节写着、测试 agent 也该用的还原办法，进了名单两边都没法还原。`switch`、`clean` 进名单：和 `checkout` 是一类，名单写的时候漏了。
+- 命令写进脚本再执行，钩子管不到（11.2 早就写着）：这一条靠被拦之后「停、不换写法」。手册原先只写了「会被拦下」，没写拦下之后怎么办、哪种写法可以；测试 agent 被拦的 `git checkout -- src` 本来是它撤自己改动的正当做法，名单拦它是搭上了 `checkout`。
+
+**R1 的决定：**
+1. **手册（R1 的文档，这一轮已改，推上去就生效）。** `AGENT-tester.md` 第 3 节：写明工作目录是 worktree、名单会拦什么、撤改动用 `git restore`、推送写在测试里、**被钩子拦下就停，不自己换写法再试**，确实非有不可的照第 2 节的办法在 `MAP.md` 和 `unwritable` 里写明。
+   `AGENT-reviewer.md` 第 5 节「怎么还原」后面加同一句。手册是系统提示词，运行器从检出的工作目录读（`src/roles/tester.ts` 的 `TESTER_MANUAL`）；两个提示词里没有讲钩子的行，不用一起换。
+   这是行为要求，不是权限的增减：D21 的清单拟稿时还没有这件事，R1 直接改了，所有者不同意就撤。
+2. **v046-b73（16.48，带情形）：模板的缺省 `bash_deny` 认得 git 的全局选项，名单加 `switch`、`clean`。** 正则写在配置里，运行器照旧只做匹配（11.2：黑名单来自配置，runner 不内置）。R1 用真钩子试过一个写法，39 条里 23 条拒绝、16 条放行，和预期逐条相同，写进了条目。这一批通过之后，R1 把模板里那两条照抄进本项目的 `.collie/collie.toml`，并改 SPEC 3.1。
+3. **v046-b74（16.49，带情形）**：`push` 的时限参数改成必填，[保持] 情形守住宽限之后的 `SIGKILL`。排在 b73、b70、b71 后面。
+4. worker 手册第 4 节：每一次 `git push` 都写成带时限的（原先写的是「卡住了再带超时重推」；b68 的 worker 第一次就是裸推）。worker 没有钩子，R2 的时限只管 R2 和 `follow`，worker 自己的推送只靠这一句。
+
+**判 PASS 之后查出来的 14 条，实质 1 条（上面那一条）。** 对照：b68 的 5 条里 reviewer 发现了 2 条（`test/schema.test.ts` 那一行、`killTimer`）、没发现 2 条（被绕开、裸推）、它没做这一类实验 1 条。R1 另记自己的几条：
+- 操作员队列汇报说 `progress.md` 的「提交」一行跟着 worker 写的 7 位：那一行是 `src/progress.ts` 的 `short()` 有意缩成 7 位的，三个批次都是，与 worker 无关。worker 在 `report.md` 里写 7 位这件事 R2 已经展开（v046-b53），不再追。
+- v046-b68 的条目让时限「可选」（16.44 没写必填），于是 9 处调用都要靠用例逐处守。R1 的规格毛病，改：v046-b74；签发自查加一条。
+- reviewer 的两点非阻塞观察（超时之后 `killTimer` 不随子进程退出而清掉；超时分支里收的 `stdout` 没用上）R1 同意不改：前者要等助手进程也退了才该清，2 秒内进程组号被复用在这台机器上几乎不可能；后者无害。
+- 测试 agent 改了点名之外的 `test/schema.test.ts` 一行（类型检查逼出来的），reviewer 认了，R1 认。b74 的条目里没有这类改动，不用点进去。
+- 操作员自己两件工具上的疏漏（数被拒命令的脚本认错了拒绝信息的开头，以前没有被拒过所以没有漏记；观察脚本的 `ls-remote`、`fetch` 没有时限）它自己改了，下一轮看。
+
+R1 定的与做的：
+- 固定版本前移到 `7c9387d`（v046-b69 的裁定提交，与 HEAD 的代码相同，锁文件没变）：v046-b69 的缺省清单进了固定版本。
+- 本项目 `.collie/collie.toml` 的 `[env]` 一段去掉了（14.53 说过等这一天）：现在用的是代码里那 17 项，和去掉的那一份逐项相同（R1 用固定版本的代码比过）。下一次队列请操作员对用量和环境变量名。
+- 优先级重排：v046-b73 是 134，b70、b71 顺延成 135、136，b74 是 137。第四十四次队列跑 b73、b70、b71，`批次上限` 填 3；b74 留给后面。
+- D19、D20、D21 仍等所有者。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3871,6 +3928,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `echo "a"# ; git push`、`echo 'a'# ; git push` 拒绝（引号刚结束，`#` 不在词首，不是注释）。
 - `while git push; do break; done`、`until git push; do :; done`、`if false; then :; elif git push; then :; fi`、`if true; then :; else git push; fi` 各拒绝。
 - 两行 `echo a # x`、`git push`：拒绝（注释只吃到行尾，换行仍是分界）。
+- 落地记录：v046-b67 于 2026-12-12 通过（14.54）：8 条用例，三种改坏各对应用例变红。
 
 ### 16.44 R2 和 `follow` 的 `git push` 带时限（v046-b68）
 
@@ -3879,6 +3937,8 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - R2 的每一处推送（裁定提交、收尾提交、补推）和 `follow` 同步时的两处推送都带上这个时限。
 - 12.1 的其余部分不变：推送失败照旧记 `verdict.push_failed`、不改变本轮结论、不当场重试；补推照旧只在下一次启动、满足条件时做。
 - 只管 `git push`。`git fetch`、`ls-remote` 卡住的风险还在，记一笔，不在这一批里。
+- 落地记录：v046-b68 于 2026-12-12 通过（14.54）：`push` 的第 4 个参数是可选的 `timeoutMs`，R2 的 9 处、`follow` 的 2 处调用都带上。reviewer 做了 7 个实验，查出三处验收测试守不住的地方，由 v046-b74 改（16.49）。
+  b68 的 worker 除点名的 `test/config.test.ts` 一行之外，还被类型检查逼着改了 `test/schema.test.ts` 的 `validConfig.limits` 一行。
 
 ### 16.45 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（v046-b69）
 
@@ -3887,6 +3947,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `allow` 的项两头都带 `*`（`*A*`）不合法，`parseConfig` 报错并指出是哪一项（16.38 原本就只写了三种写法，是实现对得不严）。
 - 用 [保持] 情形守住 v046-b61 的 reviewer 查出的几处：缺省清单的每一项各放一个变量、都要传下去，清单之外的不传；`allow = []` 报错；交给 SDK 的选项不因为这一批多出键。
 - 模板里那段注释跟着改。v046-b69 进了固定版本之后，R1 把本项目配置里的 `[env]` 一段去掉（14.53）。
+- 落地记录：v046-b69 于 2026-12-12 通过（14.54）；从第四十四次队列起进固定版本（`7c9387d`），本项目配置里的 `[env]` 一段已去掉，用的是代码里那 17 项。
 
 ### 16.46 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（v046-b70，只改测试）
 
@@ -3900,3 +3961,19 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `progress.md` 的标题：reviewer 没跑而结论被降级时，是完整的 `<结论>（reviewer 未跑，规则 <N> 降级）`，整行相等；把规则号去掉、或改回「reviewer 原判」，用例必须失败。
 - 固定版本解析不了时当不完整：next.md 的「固定版本」是一个解析不出来的字符串，目录已在且完好——`follow` 不复用它（目录被删掉，重建失败，走通知与退避）。把「解析不了」改成直接复用，用例必须失败。
 - `git worktree list` 那一条：不重建的一轮跑完之后，`worktree list` 里固定版本目录只登记一次、同一个前缀下没有别的条目。
+
+### 16.48 模板的缺省 `bash_deny` 认得 git 的全局选项；名单加 `switch`、`clean`（v046-b73）
+
+依据见 14.54。带情形；只改模板里的两条正则和 `test/config.test.ts` 里钉着它们的四处，不动运行器。
+- `templates/collie.toml` 的 `[agent.reviewer]`、`[agent.tester]` 两行 `bash_deny`：第一条正则改成「`git` 后面可以跟任意个全局选项——带值的 `-C`、`-c`、`--exec-path`、`--git-dir`、`--work-tree`、`--namespace`、`--super-prefix`，值可以带引号或反斜杠转义；不带值的长选项，或者写成 `--选项=值`——然后是名单里的子命令」；名单加 `switch`、`clean`。`gh` 那一条不变。R1 用真钩子试过的写法写在条目里（39 条命令：23 条拒绝、16 条放行）。
+- `restore` 不进名单（14.54）。运行器的分段与匹配不动：黑名单来自配置，runner 不内置（11.2）。
+- 情形：S1 带全局选项的名单子命令拒绝（有队列里出现过的原样 `git -C "$D/proj" push -q "$D/origin.git" HEAD:main`）；S2 `switch`、`clean` 不带选项也拒绝；S3 tester 的钩子同样；K1 带了选项但子命令不在名单里的照旧放行；K2 名单原有的行为不变。
+- 已知会多拦的：`git --help commit`、`git --git-dir push`（最后一个词被当成子命令）。只会多拦，agent 换个写法就行。
+- 这一批通过之后 R1 做两件事：把模板里那两条照抄进本项目的 `.collie/collie.toml`（reviewer、tester 各一行）；改 SPEC 3.1 的配置块和 11.2「管不到」那一串。
+
+### 16.49 `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（v046-b74）
+
+依据见 14.54（v046-b68 的 reviewer 查出的三条）。带情形，只改 `src/git.ts`。
+- `push` 的第 4 个参数 `timeoutMs` 从可选改成必填，「没给时限就直接推」的那一支删掉。`src/` 里现有的 9 处调用都已经带了实参，不动。以后哪一处少传，类型检查就红——这是 reviewer 第 2、3 条缺口的补法，不逐处补用例。
+- 宽限之后发 `SIGKILL` 的那一段（reviewer 的第 1 条缺口）由 K1 [保持] 情形守：远端助手忽略 `SIGTERM`，调用带着超时的错误返回之后几秒内没有残留进程。
+- S1 [新]：少传时限的调用类型检查报错。测试里用 `typescript` 的 API 对 `src/git.ts` 加一段调用做一次类型检查；那一段调用写在测试的字符串里，不在任何源文件里，所以只多了验收测试的树上类型检查照旧通过，红检查的静态检查过得去。

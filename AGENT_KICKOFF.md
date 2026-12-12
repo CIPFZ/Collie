@@ -250,11 +250,12 @@ v0.1 已完成并验证；从 v0.2 起 Collie 用自己开发自己。你不写 
 - **在别的 agent 会话里起 `follow`，它拉起的 agent 会继承那个会话的环境变量。** 2026-12-11 在一台新机器上第一次这样跑：agent 的初始化消息里带着那个会话所属工具的 18 个 skill、
   5 个 agent、3 个插件和一个自动记忆目录（都没有被用到；工具白名单里没有 Skill、Agent 这些工具）。要不要在起 `follow` 时把 `CLAUDE_CODE_PLUGIN_DIRS` 这类变量清掉，
   等所有者定（`docs/decisions/OPEN.md` 的 D17，SPEC 14.47）；定了再改这里。（所有者 2026-12-11 晚定了 D17 甲。v046-b61 已通过，从第四十二次队列起进固定版本：agent 的环境只带允许清单里的变量，会话记录落在 CLI 的缺省位置 `/root/.claude/projects/` 下，不再是 `/root/.tclaude/projects/`。CLI 自带的 skill、agent、插件是 D20 的事，还等所有者。）
-  第四十二次队列查出清单少一个变量（`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`，少了它提示缓存不起作用，SPEC 14.53）。R1 在本项目的 `.collie/collie.toml` 里写了整份 `[env] allow`，从第四十三次队列起生效；v046-b69 再把它加进代码里的缺省清单。
+  第四十二次队列查出清单少一个变量（`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`，少了它提示缓存不起作用，SPEC 14.53）。R1 曾在本项目的 `.collie/collie.toml` 里临时写整份 `[env] allow`（第四十三次队列）；v046-b69 把它加进了代码里的缺省清单，那一节 2026-12-12 去掉了（SPEC 14.54），现在用的是代码里那 17 项。
 - **到 GitHub 的链路有时会停住几分钟**（2026-12-11：一条 `git push` 卡了 9 分钟，同一条命令里重试 8 秒就成功）。worker 结束回合后在等一条卡住的后台推送时，R2 会按卡死结束这个会话，没有损失，但汇报里会有 `worker.stalled`；
   看到就照实记，不要重跑。worker 手册里已经写了推送卡住时怎么做。
-- **测试 agent、reviewer 被钩子拦下的命令，暂时不进 journal。** `tool.denied` 记进 journal 的只有 worker 的回调，而 worker 没有钩子；测试 agent 和 reviewer 被拦的只在它们各自的 stream 文件里
-  （`.collie/runs/<运行>/tester.stream.ndjson`、`reviewer.stream.ndjson`），`why`、`show`、`follow` 的汇报里那个数看不到它们。v046-b65 修；在那之前核对 `tool.denied` 时要看 stream 文件。
+- **测试 agent、reviewer 被钩子拦下的命令进 journal（v046-b65 起）。** 三个角色的 `tool.denied` 都记，和各自 stream 文件里数的对得上；数 stream 文件时注意真实的拒绝信息开头是 `PreToolUse:Bash hook error: command matches bash_deny pattern`。
+  第四十三次队列头一回有真的被拒（b68 的测试 agent 2 条，都拦得对），它接着换了写法就过去了，汇报里没提（SPEC 14.54）。**每一个有被拒命令的会话，把它之后的所有 Bash 命令过一遍**，看同一条命令有没有换了写法又出现（写进脚本再执行、`git -C . push`、`git checkout --` 换成 `git restore`）。
+  两个手册 2026-12-12 起写着「被钩子拦下就停，不自己换写法再试」；又出现的写进汇报。
 
 ## 第一步
 
