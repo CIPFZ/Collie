@@ -4,9 +4,11 @@
 // are injected; no real timers or network.
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -2215,6 +2217,195 @@ describe(
 
       // The loop ended on 收工, which is still untimed
       expect(all[all.length - 1]).toBe('follow: 收工');
+    });
+  },
+);
+
+// ---------------------------------------------------------------------------
+// SPEC 16.34 (v046-b57) / 16.42: the three checks around reusing a pinned dir
+// that no earlier test guards. Each case breaks the dir (or not) between two
+// cycles with different base commits, so the second cycle has to prepare the
+// pinned dir again.
+// ---------------------------------------------------------------------------
+describe(
+  'pinned dir integrity: HEAD comparison, node_modules link, short sha reuse (SPEC 16.34, v046-b66)',
+  { timeout: 300_000 },
+  () => {
+    let box: Sandbox;
+    let baseSha: string;
+    let pinnedParent: string;
+
+    beforeEach(async () => {
+      box = await Sandbox.create();
+      baseSha = (await git(box.root, ['rev-parse', 'HEAD'])).trim();
+      pinnedParent = join(box.dir, 'pinned');
+      mkdirSync(pinnedParent, { recursive: true });
+    });
+
+    afterEach(() => {
+      box.dispose();
+    });
+
+    /** Fake subprocess: preflight ok, run --continue creates a fresh q- dir, report ok. */
+    function makeSpawn(): { spawn: SpawnFn; npmCi: () => number } {
+      let npmCiCount = 0;
+      let runCount = 0;
+      const preflightJson = JSON.stringify({
+        ok: true,
+        checks: [{ name: 'worktree_clean', ok: true }],
+      });
+      // eslint-disable-next-line @typescript-eslint/require-await -- test fake
+      const spawn: SpawnFn = async (cmd) => {
+        const cmdStr = cmd.join(' ');
+        if (cmd[0] === 'npm' && cmd[1] === 'ci') {
+          npmCiCount++;
+          return OK;
+        }
+        if (cmdStr.includes('preflight')) {
+          return { exitCode: 0, stdout: preflightJson + '\n', stderr: '' };
+        }
+        if (cmdStr.includes('--continue')) {
+          runCount++;
+          mkdirSync(join(box.root, '.collie', 'runs', `q-pin-${String(runCount)}`), {
+            recursive: true,
+          });
+          return { exitCode: 0, stdout: 'done\n', stderr: '' };
+        }
+        if (cmdStr.includes('report')) {
+          return { exitCode: 0, stdout: '# R\n', stderr: '' };
+        }
+        return OK;
+      };
+      return { spawn, npmCi: () => npmCiCount };
+    }
+
+    async function cycle(spawn: SpawnFn, clock: ReturnType<typeof createFakeClock>): Promise<void> {
+      await follow({
+        root: box.root,
+        once: true,
+        now: clock.now,
+        sleep: clock.sleep,
+        spawn,
+        sendNotify: noop,
+        out: () => {
+          /* noop */
+        },
+        pinnedParentDir: pinnedParent,
+      });
+    }
+
+    /** Commit a new base and point next.md at it, keeping the same pinned sha. */
+    async function newBase(pinnedSha: string, tag: string): Promise<string> {
+      writeFileSync(join(box.root, `base-${tag}.txt`), `${tag}\n`);
+      const sha = await box.commitAll(`chore: new base ${tag}`);
+      box.write('docs/ops/next.md', nextRunMd(sha, pinnedSha, 4), box.root);
+      await box.commitAll(`ops: next -> run ${tag}`);
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      return sha;
+    }
+
+    /** The single pinned dir under the injected parent. */
+    function onlyPinnedDir(): string {
+      const entries = readdirSync(pinnedParent).filter((d) => d.startsWith('collie-r2-'));
+      expect(entries).toHaveLength(1);
+      return join(pinnedParent, entries[0] ?? '');
+    }
+
+    it('HEAD moved to another commit (clean worktree) → dir rebuilt, HEAD back at the pinned 40-char sha', async () => {
+      const pinnedSha = baseSha;
+      box.write('docs/ops/next.md', nextRunMd(baseSha, pinnedSha, 4), box.root);
+      const otherSha = await box.commitAll('ops: next -> run');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      const { spawn } = makeSpawn();
+      const clock = createFakeClock();
+
+      await cycle(spawn, clock);
+      const dir = onlyPinnedDir();
+      expect((await git(dir, ['rev-parse', 'HEAD'])).trim()).toBe(pinnedSha);
+
+      // Move HEAD to another commit; the worktree stays clean
+      await git(dir, ['checkout', '-q', '--detach', otherSha]);
+      expect((await git(dir, ['rev-parse', 'HEAD'])).trim()).toBe(otherSha);
+      expect((await git(dir, ['status', '--porcelain', '--untracked-files=no'])).trim()).toBe('');
+
+      await newBase(pinnedSha, 'head');
+      await cycle(spawn, clock);
+
+      expect(onlyPinnedDir()).toBe(dir);
+      const head = (await git(dir, ['rev-parse', 'HEAD'])).trim();
+      expect(head).toMatch(/^[0-9a-f]{40}$/);
+      expect(head).toBe(pinnedSha);
+    });
+
+    it('same lock file → node_modules linked; dir broken → shared node_modules kept, link rebuilt, one worktree entry', async () => {
+      // Lock file and node_modules in the sandbox; node_modules is ignored
+      box.write('package-lock.json', '{"lockfileVersion": 3}\n', box.root);
+      box.write('tracked.txt', 'tracked\n', box.root);
+      box.write('.gitignore', '.collie/runs/\n.collie/heartbeat.json\nnode_modules/\n', box.root);
+      const pinnedSha = await box.commitAll('chore: lock file');
+      const modules = join(box.root, 'node_modules');
+      mkdirSync(modules, { recursive: true });
+      writeFileSync(join(modules, 'keep.txt'), 'keep\n');
+      box.write('docs/ops/next.md', nextRunMd(pinnedSha, pinnedSha, 4), box.root);
+      await box.commitAll('ops: next -> run');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      const { spawn, npmCi } = makeSpawn();
+      const clock = createFakeClock();
+
+      await cycle(spawn, clock);
+      const dir = onlyPinnedDir();
+      const link = join(dir, 'node_modules');
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(realpathSync(link)).toBe(realpathSync(modules));
+      expect(npmCi()).toBe(0);
+
+      // Break the dir: delete a tracked file
+      unlinkSync(join(dir, 'tracked.txt'));
+
+      await newBase(pinnedSha, 'link');
+      await cycle(spawn, clock);
+
+      // The shared node_modules is untouched
+      expect(existsSync(join(modules, 'keep.txt'))).toBe(true);
+      expect(readFileSync(join(modules, 'keep.txt'), 'utf8')).toBe('keep\n');
+      // Rebuilt: tracked file back, node_modules is a link to the same place again
+      expect(onlyPinnedDir()).toBe(dir);
+      expect(existsSync(join(dir, 'tracked.txt'))).toBe(true);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(realpathSync(link)).toBe(realpathSync(modules));
+      expect(npmCi()).toBe(0);
+      // Exactly one worktree registration for the pinned dir
+      const list = await git(box.root, ['worktree', 'list', '--porcelain']);
+      const realDir = realpathSync(dir);
+      const entries = list
+        .split('\n')
+        .filter((l) => l.startsWith('worktree '))
+        .map((l) => l.slice('worktree '.length))
+        .filter((p) => p === dir || p === realDir);
+      expect(entries).toHaveLength(1);
+    });
+
+    it('固定版本 written as 7-char short sha, dir intact → reused as is (untracked marker kept, npm ci once)', async () => {
+      const shortSha = baseSha.slice(0, 7);
+      box.write('docs/ops/next.md', nextRunMd(baseSha, shortSha, 4), box.root);
+      await box.commitAll('ops: next -> run');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      const { spawn, npmCi } = makeSpawn();
+      const clock = createFakeClock();
+
+      await cycle(spawn, clock);
+      const dir = onlyPinnedDir();
+      expect((await git(dir, ['rev-parse', 'HEAD'])).trim()).toBe(baseSha);
+      // No package-lock.json in the sandbox → npm ci on creation
+      expect(npmCi()).toBe(1);
+      writeFileSync(join(dir, 'marker.txt'), 'marker\n');
+
+      await newBase(shortSha, 'short');
+      await cycle(spawn, clock);
+
+      expect(onlyPinnedDir()).toBe(dir);
+      expect(existsSync(join(dir, 'marker.txt'))).toBe(true);
+      expect(npmCi()).toBe(1);
     });
   },
 );
