@@ -17,7 +17,7 @@
 
 这一轮只跑一批：**v046-b78 测试补硬（十）**，补第四十六次 reviewer 写的 4 条 `test_gaps`（b76 一条、b75 三条），只改 `test/invariants.test.ts`、`test/cli.test.ts`。实现都不动。跑完之后待跑的批次是空的；之后签什么看所有者对 D19、D20、D21 的裁定和外部试用的项目，下一轮的 next.md 多半是「等所有者裁定」。
 
-**固定版本前移到 `a3e481a`**（`progress: v046-b75 PASS`）。它和现在的 HEAD 只差 `docs/ops/` 下的汇报，比 `7c9387d` 多了 v046-b73 的模板、v046-b74 的 `src/git.ts`、v046-b75 的 `src/cli.ts`。所以这一轮 `follow` 会新建固定版本目录 `/data/tmp/collie-r2-collie-a3e481a`（这一行写 7 位，目录名就是这 7 位），第一次开跑会多花一点时间装依赖。我用这个版本读过 v046-b78，`show` 的结果和 HEAD 的一样。旧的 `/data/tmp/collie-r2-collie-7c9387d` 这一轮起不再用，队列结束后可以删。
+**固定版本前移到 `a3e481a`**（`progress: v046-b75 PASS`）。它和现在的 HEAD 只差文档：`docs/ops/` 下的几份汇报，加上我这一轮改的 `SPEC.md`、`docs/backlog.md`、`docs/decisions/OPEN.md`、`AGENT_KICKOFF.md`、`docs/ops/next.md`；`src/`、`scripts/`、`test/`、模板、锁文件、`eslint.config.js` 和 HEAD 相同。它比 `7c9387d` 多了 v046-b73 的模板、v046-b74 的 `src/git.ts`、v046-b75 的 `src/cli.ts`、v046-b77 的 `eslint.config.js`。所以这一轮 `follow` 会新建固定版本目录 `/data/tmp/collie-r2-collie-a3e481a`（这一行写 7 位，目录名就是这 7 位），第一次开跑会多花一点时间装依赖。我用这个版本读过 v046-b78，`show` 的结果和 HEAD 的一样。旧的 `/data/tmp/collie-r2-collie-7c9387d` 这一轮起不再用，队列结束后可以删。
 
 **`/tmp` 里 b76 的 worker 留下的两个备份**（`/tmp/git.ts.bak`、`/tmp/git.ts.bak2`）：同意删。请在起 `follow` 之前做，先各留一份副本进 `/data/tmp/work-46-evidence`，汇报里记一句。
 

@@ -3210,10 +3210,11 @@ reviewer 另记了一条「不构成缺口的观察」：手册目录里有一�
 
 **R1 的裁定：三批的 PASS 成立。** 16.49 的两处由 b76 守住了，lint 由 b77 修好，16.50 落地。
 
-判 PASS 之后查出来的问题，操作员列了 9 条，实质 0 条（4 条 `test_gaps`、b77 删掉覆盖后多出的那一处、worker 留在 `/tmp` 的备份，其余是数据和记一笔）。R1 另记三条：
+判 PASS 之后查出来的问题，操作员列了 9 条，实质 0 条（4 条 `test_gaps`、b77 删掉覆盖后多出的那一处、worker 留在 `/tmp` 的备份，其余是数据和记一笔）。R1 另记四条：
 - b76 的 worker 没照 `AGENT-worker.md` 第 53 行做：它把 `src/git.ts` 拷成 `/tmp/git.ts.bak`、`/tmp/git.ts.bak2`，交之前没有删。reviewer 不查这个，R2 事后只查主工作区。两个文件是源码的拷贝、没有密钥；掌控者已让操作员留副本后删掉，R1 同意。不为这个加检查。
 - **「必填」那条用例太弱，是 R1 的条目写出来的。** v046-b76 第 2 条写的是「有 `timeoutMs: number`，没有 `timeoutMs?`」，worker 照写，带默认值和并上 `undefined` 两种写法都拦不住。签发自查加一条；用例由 v046-b78 补。
 - v046-b75 的「接口」让测试 agent 用 `as unknown as Partial<CliDeps>` 传新字段，实现之后这处断言就是多余的。以后凡是「接口」里出现新字段都会这样；b77 之后 lint 不再报，不用再管。记一笔。
+- `package.json` 的 `files` 只有 `dist`、`templates`：装成 npm 包之后，包的根目录里没有三份手册，`collie init` 会报 `missing handbook` 退出，什么都不写（v046-b75 先检查后写）。现在 Collie 都是从 git 检出（固定版本目录）里跑的，不受影响；哪一天要发包，`files` 里加上三份。记一笔，不签批次。
 
 R1 定的与做的：
 - 文档跟着落地：2.3（验收测试不受 `no-unnecessary-type-assertion` 约束）、5 的命令表（`collie init` 连三份手册一起生成）、12.1、14.47 第 7 条、16.49～16.52 的落地记录。
