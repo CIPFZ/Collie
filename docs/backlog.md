@@ -155,7 +155,7 @@
 | 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | blocked |
 | 138 | v046-b77 | eslint 对验收测试不查「多余的断言」（不带情形） | v046-b31, v046-b68 | passed |
 | 139 | v046-b76 | 测试补硬（九）：给 v046-b74 已在主分支上的做法补两处测试（只改测试） | v046-b68 | passed |
-| 140 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | pending |
+| 140 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | passed |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。

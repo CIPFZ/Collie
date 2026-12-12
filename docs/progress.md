@@ -3135,4 +3135,21 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b75 · r-20261212111504 · PASS
+
+- 时间：2026-12-12T11:51:05.078Z
+- 裁定：规则 10，三个条目都有文件:行号证据且逐条满足，额外禁止未犯、已有断言未改；覆盖保护、先检查后写、输出顺序三处撤法实验都被验收测试抓到，剩下的问题都在验收测试一侧（复制源未区分 manualsDir、多份缺失无覆盖），记入 test_gaps，不影响本批 PASS。
+- 提交：`769b921`
+- 验收命令：5/5 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1901 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/acceptance/v046-b75` → exit 0，7 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48969078282
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
