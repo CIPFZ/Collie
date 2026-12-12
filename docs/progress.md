@@ -3099,4 +3099,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b77 · r-20261212102800 · PASS
+
+- 时间：2026-12-12T10:48:56.306Z
+- 裁定：规则 10，覆盖段与新用例都按条目做到，范围只在两个点名文件内；删段、改 files（改窄、改偏、放宽）、改成 warn 的实验都让新用例失败，守得住。
+- 提交：`815add7`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1892 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `grep -qF "test/acceptance/**/*.test.ts" eslint.config.js && grep -qF "no-unnecessary-type-assertion" eslint.config.js` → exit 0，exit 0
+  - `grep -qF "eslint: acceptance tests are not under no-unnecessary-type-assertion (SPEC 16.52, v046-b77)" test/invariants.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48964093447
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
