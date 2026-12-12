@@ -123,7 +123,7 @@ describe('reviewer-isolation: what the reviewer actually receives', () => {
   });
 });
 
-describe('reviewer-isolation: no write capability', () => {
+describe('reviewer-isolation: write tools only for the scratch worktree, checked afterwards', () => {
   it('runs with the configured reviewer whitelist', async () => {
     const runner = new FakeRunner([{ result: { exitCode: 0 } }]);
     await runReviewer(runner, config, input, root);

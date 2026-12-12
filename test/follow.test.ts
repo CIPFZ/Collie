@@ -2409,3 +2409,65 @@ describe(
     });
   },
 );
+
+// SPEC 16.46: when next.md is 收工 and the done notification is already sent,
+// the cycle's action is `end`; the action line (with the injected clock as ISO)
+// is printed right before `follow: 收工`.
+describe(
+  'follow end action line is printed and timed before 收工 (v046-b70)',
+  { timeout: 300_000 },
+  () => {
+    let box: Sandbox;
+    let baseSha: string;
+    let pinnedDir: string;
+
+    beforeEach(async () => {
+      box = await Sandbox.create();
+      baseSha = (await git(box.root, ['rev-parse', 'HEAD'])).trim();
+      pinnedDir = join(box.dir, 'pinned');
+      mkdirSync(pinnedDir, { recursive: true });
+    });
+
+    afterEach(() => {
+      box.dispose();
+    });
+
+    it('prints `follow: action=end at=<ISO of the injected clock>` immediately before `follow: 收工`', async () => {
+      box.write('docs/ops/next.md', nextDoneMd(baseSha, 'all done'), box.root);
+      await box.commitAll('ops: next -> done');
+      await git(box.root, ['push', '-q', 'origin', 'main']);
+      // handledBase already equals the base commit, and the done notification was sent
+      const state: FollowJson = { handledBase: baseSha, notified: [`done:${baseSha}`] };
+      mkdirSync(join(box.root, '.collie'), { recursive: true });
+      writeFileSync(join(box.root, '.collie', 'follow.json'), JSON.stringify(state) + '\n');
+
+      const start = Date.UTC(2026, 11, 12, 7, 30, 15, 250);
+      const clock = createFakeClock(start);
+      const { spawn, calls } = createFakeSpawn();
+      const notifications: string[] = [];
+      const output: string[] = [];
+
+      const code = await follow({
+        root: box.root,
+        once: true,
+        now: clock.now,
+        sleep: clock.sleep,
+        spawn,
+        sendNotify: collector(notifications),
+        out: (t) => output.push(t),
+        pinnedParentDir: pinnedDir,
+      });
+
+      expect(code).toBe(0);
+      expect(notifications).toEqual([]);
+      expect(calls).toEqual([]);
+
+      const lines = output.join('').split('\n');
+      const endIdx = lines.indexOf('follow: 收工');
+      expect(endIdx).toBeGreaterThan(0);
+      expect(lines[endIdx - 1]).toBe('follow: action=end at=2026-12-12T07:30:15.250Z');
+      expect(lines.filter((l) => l.startsWith('follow: action=end at='))).toHaveLength(1);
+      expect(lines.filter((l) => l === 'follow: 收工')).toHaveLength(1);
+    });
+  },
+);
