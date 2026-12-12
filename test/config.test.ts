@@ -26,14 +26,14 @@ model = "claude-opus-5-5"
 allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]
 max_turns = 60
 permission_mode = "bypassPermissions"
-bash_deny = ["^\\\\s*git\\\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
+bash_deny = ["^\\\\s*git\\\\s+(?:(?:-[Cc]\\\\s+(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\\\\s+|=)(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+)|--[a-z-]+(?:=(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+))?)\\\\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash|switch|clean)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
 
 [agent.tester]
 model = "claude-opus-5-5"
 allowed_tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
 max_turns = 100
 permission_mode = "bypassPermissions"
-bash_deny = ["^\\\\s*git\\\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
+bash_deny = ["^\\\\s*git\\\\s+(?:(?:-[Cc]\\\\s+(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\\\\s+|=)(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+)|--[a-z-]+(?:=(?:\\"[^\\"]*\\"|'[^']*'|(?:\\\\\\\\.|[^\\\\s\\"'\\\\\\\\;&|])+))?)\\\\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\\\s+-[dDm]|worktree|stash|switch|clean)(?=\\\\s|$)", "^\\\\s*gh\\\\s"]
 
 [limits]
 stall_secs = 300
@@ -111,7 +111,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
       max_turns: 60,
       permission_mode: 'bypassPermissions',
       bash_deny: [
-        '^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)',
+        '^\\s*git\\s+(?:(?:-[Cc]\\s+(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\\s+|=)(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+)|--[a-z-]+(?:=(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+))?)\\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash|switch|clean)(?=\\s|$)',
         '^\\s*gh\\s',
       ],
     });
@@ -154,7 +154,7 @@ describe('config: template config (SPEC 3.1 values)', () => {
       max_turns: 100,
       permission_mode: 'bypassPermissions',
       bash_deny: [
-        '^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)',
+        '^\\s*git\\s+(?:(?:-[Cc]\\s+(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\\s+|=)(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+)|--[a-z-]+(?:=(?:"[^"]*"|\'[^\']*\'|(?:\\\\.|[^\\s"\'\\\\;&|])+))?)\\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash|switch|clean)(?=\\s|$)',
         '^\\s*gh\\s',
       ],
     });
