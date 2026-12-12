@@ -123,7 +123,7 @@ model = "claude-opus-5-5"
 allowed_tools = ["Read", "Glob", "Grep", "Bash", "Write", "Edit"]   # 模板的缺省值（v046-b62 起，14.52）：reviewer 在用完即删的临时工作目录里写临时实验，不进仓库（16.24、16.32、16.39）；MultiEdit、NotebookEdit 由运行器拿掉（11.2）
 max_turns = 60
 permission_mode = "bypassPermissions"
-bash_deny = ["^\\s*git\\s+(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash)(?=\\s|$)", "^\\s*gh\\s"]
+bash_deny = ["^\\s*git\\s+(?:(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|(?:\\\\.|[^\\s\"'\\\\;&|])+)|--(?:exec-path|git-dir|work-tree|namespace|super-prefix)(?:\\s+|=)(?:\"[^\"]*\"|'[^']*'|(?:\\\\.|[^\\s\"'\\\\;&|])+)|--[a-z-]+(?:=(?:\"[^\"]*\"|'[^']*'|(?:\\\\.|[^\\s\"'\\\\;&|])+))?)\\s+)*(push|commit|add|reset|checkout|rebase|merge|cherry-pick|tag|branch\\s+-[dDm]|worktree|stash|switch|clean)(?=\\s|$)", "^\\s*gh\\s"]
   # 子命令后用 (?=\\s|$) 不用 \\b：\\b 把 merge-base 当成 merge 拦了（v03-b03-fix 第 1 次，reviewer 核对「已推送」的标准命令被拒）
   # v03-b02 后：reviewer 的 Bash 命令级黑名单（正则，匹配即拒绝）。worker 不设。schema 接受前不得写进 toml（R1 在批次 PASS 后补）
 
@@ -728,13 +728,16 @@ interface RunResult {
   此前只拿整条命令的开头去匹配，`cd x && git push`、`npm test; git commit` 拦不住（14.47）。
   v046-b60 起（16.37）再补三处：`)` 也是分界；每段开头的 `if`、`then`、`elif`、`else`、`while`、`until`、`do`、`time`、`exec`、`{`、`!` 不算；
   `#` 注释到行尾不算（14.49）。
-  **名单本身认不全 git 命令（14.54；第四十三次队列里第一次在真实运行里出现）。** 模板与本项目配置里那条正则只认「`git` 后面紧跟着名单里的子命令」：
-  `git -C . push`、`git -C "$D/proj" push …`、`git -c … commit`、`git --git-dir /x push` 这些把全局选项夹在中间的写法，和 `switch`、`clean`，都放行。
-  R1 用真钩子喂过，`git -C /data/workspace/collie-ops clean -fdx` 也放行——测试 agent、reviewer 的工作目录是本仓库的 git worktree，和主仓库共用引用与远端，所以这一类不是「有意去绕才碰得到」。
-  改：v046-b73（16.48）把正则改成认得全局选项、名单加 `switch`、`clean`；它通过之前下面「管不到」那一串里 `git -c … commit` 这一条还在。`restore` 有意不进名单：它是两个角色撤自己目录里改动的正路。
+  **名单认不全 git 命令（14.54；第四十三次队列里第一次在真实运行里出现；v046-b73 于 2026-12-12 改，16.48、14.55）。** 此前模板与本项目配置那条正则只认「`git` 后面紧跟着名单里的子命令」：
+  `git -C . push`、`git -c … commit`、`git --git-dir /x push` 这些把全局选项夹在中间的写法，和 `switch`、`clean`，都放行。测试 agent、reviewer 的工作目录是本仓库的 git worktree，和主仓库共用引用与远端，
+  所以这一类不是「有意去绕才碰得到」。现在正则认得全局选项（带值的 `-C`、`-c`、`--exec-path`、`--git-dir`、`--work-tree`、`--namespace`、`--super-prefix`，别的长选项，或写成 `--选项=值`），名单里多了 `switch`、`clean`；
+  模板和本项目配置是同一条。`restore` 有意不进名单：它是两个角色撤自己目录里改动的正路。
+  v046-b73 之后还放行、bash 真会执行的四种（reviewer 和操作员各喂了一遍）：`git -c 名="带 空格" commit`（值半裸半引号）、`git -p push`、`git -P push`（不带值的短选项）、`git -C $(pwd) push`（括号在分段那一层被当成分隔符）。
+  不追：都不是自然的写法，真实运行里出现之前不再签批次。会多拦的一类：Bash 的 here-document 写文件，正文里一段的开头是名单里的 git 命令（比如一行 `git -C . push`），这条命令会被拒——钩子看的是 Bash 命令的全文，分不清正文；
+  两个手册 2026-12-12 起写着这种内容用 `Write`、`Edit` 写。
   被拦之后换写法（写进脚本再执行）钩子管不到，靠手册：两个手册 2026-12-12 起写着「被钩子拦下就停，不自己换写法再试」（14.54）。
   黑名单只防误用，不是安全边界，管不到的写法（14.51：用真钩子喂了 172 条命令，放行而 bash 真跑的还有这些）：`coproc git push`（`coproc` 是保留字，不在关键字名单里）；转义的命令名（`\time git push`）；
-  带参数的外壳 `command`、`nice`、`env`、`nohup`、`timeout 5`、`sh -c`、`bash -c`、`eval`；关键字去掉之后再接转义的命令名、带引号的命令名、环境变量前缀、`git -c … commit`；`time -p git push`；
+  带参数的外壳 `command`、`nice`、`env`、`nohup`、`timeout 5`、`sh -c`、`bash -c`、`eval`；关键字去掉之后再接转义的命令名、带引号的命令名、环境变量前缀（`git -c … commit`、`-C …` 这些全局选项 v046-b73 起认得了，见上）；`time -p git push`；
   `echo ${x:- #}; git push`；引号里的命令替换；heredoc 的正文。不再签批次去追它们。v046-b60 起新添两种误拦：函数定义（`f() { git push; }`）、数组赋值（`a=(git push)`），只会多拦，agent 换个写法就行。
   v046-b65 起（16.41）：测试 agent、reviewer 被拦下的命令也记进 journal；此前只有 worker 的那一个回调记（14.51）。
 - **凡传给 SDK 的选项，其类型必须 `import type` 自 `@anthropic-ai/claude-agent-sdk` 的导出**（`Options`、`SpawnOptions`、
@@ -1440,6 +1443,8 @@ R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），
 第四十二次队列（2026-12-12）之后：裁定、允许清单生效后提示缓存不起作用（R1 在本项目配置里加回一个名字）、规则 1 的自动重跑第一次走通见 14.53；新批次见 16.47（v046-b71，只改测试）。
 第四十三次队列（2026-12-12）之后：裁定、钩子第一次在真实运行里拦下命令又被绕开、用量回来见 14.54；新批次见 16.48、16.49（v046-b73、b74）。
 从第四十四次队列起固定版本是 `7c9387d`（v046-b69 的缺省清单进了固定版本，本项目配置里的 `[env]` 去掉）。
+第四十四次队列（2026-12-12）之后：裁定、v046-b73 落地后新正则进了本项目配置、手册加「写文件用 `Write`、`Edit`」见 14.55；新批次见 16.50（v046-b75，`collie init` 生成三份手册）。
+固定版本不动，仍是 `7c9387d`（这一轮没有批次改 `src/`）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -3082,6 +3087,45 @@ R1 定的与做的：
 - 优先级重排：v046-b73 是 134，b70、b71 顺延成 135、136，b74 是 137。第四十四次队列跑 b73、b70、b71，`批次上限` 填 3；b74 留给后面。
 - D19、D20、D21 仍等所有者。
 
+### 14.55 第四十四次队列的裁定；v046-b73 落地，新正则进了本项目配置（2026-12-12）
+
+队列 q-20261212065659（由 `collie follow` 起，固定版本 `7c9387d`，`--max 3`，74 分 23 秒，退出码 0、`limit`）：v046-b73、b70、b71 都是第 1 次 PASS（规则 10），三批放行，没有 `test_gaps`。
+`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。主分支 CI 全程是绿的（Run 647~657，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库已有的检查）：lint、类型检查通过；默认时限的全量测试 1885 条全过；b73 的验收测试在 HEAD 上通过（29 条）；变异检查 `caught 49 survived 0`。
+  这一轮没有批次改 `src/` 下任何文件；受保护路径的改动只有 backlog 的状态格与 R2 信封提交放进来的验收测试；已有断言只动了点名的两处：`test/config.test.ts` 四处（b73）、`test/reviewer-isolation.test.ts` 一行组名（b70）。
+  R1 在 HEAD 的副本里自己撤了六处，和操作员、reviewer 的结果逐条相同：b73 把模板两行都换回旧正则 `13 failed \| 16 passed`，只换回 reviewer 那一行 `10 failed \| 19 passed`，只换回 tester 那一行 `3 failed \| 26 passed`；
+  b70 让 `end` 那一圈不打印动作行，1 条红；b71 把标题里的规则号去掉 1 条红，让现成的固定版本目录无条件复用 1 条红。
+- 操作员用真钩子喂命令（模板配置、本项目配置各一次），R1 用 HEAD 的模板配置又喂了 24 条，结论相同：`git -C . push`、`git -C /data/workspace/collie-ops clean -fdx`、`git switch main`、`git clean -fdx` 拒绝，常用的只读命令都放行。
+  这一轮没有被钩子拒的命令（journal 0，stream 0）。
+- 用量和环境变量名：7 个会话 115 轮，没命中缓存的输入一共 212 个 token，每轮 $0.038，整轮 $4.33；10 个 agent 进程都是同样 26 个名字，和上一轮逐个相同。本项目配置里去掉 `[env]` 之后靠代码里那 17 项，没有变化。
+- v046-b68 的推送时限第一次全程生效：10 次推送 3.8～12.6 秒，没有 `verdict.push_failed`；worker 的 6 条 `git push` 都带 `timeout 90`（手册这一轮起要求）。
+
+**v046-b73（模板的缺省 `bash_deny`）第 1 次 PASS。** worker 照 R1 给的正则原样用的，四处钉着它的用例只换了那一个字符串。测试 agent 11 轮就交出了过得了红检查的 29 条用例。
+reviewer 做了 5 个实验，第三类做了：38 条命令喂模板钩子，三种写法在真 bash 里用替身函数验证。没有 `test_gaps`。
+reviewer 查出、操作员复核、R1 自己也喂过——**新正则还放过四种写法**：`git -c 名="带 空格" commit`（值半裸半引号）、`git -p push`、`git -P push`（不带值的短选项）、`git -C $(pwd) push`（括号在分段那一层被当成分隔符）。
+**R1 的裁定：不追。** 前三种是 R1 那条正则的边界，第四种是 v046-b55 以来分段的做法；四种都不是自然的写法，黑名单只防误用（11.2），真实运行里出现之前不再签批次。写进 11.2。
+**R1 把模板里那两条正则照抄进本项目的 `.collie/collie.toml`**（reviewer、tester 各一行，解析出来和模板逐项相同），SPEC 3.1 的配置块和 11.2 跟着改。从第四十五次队列起本项目运行用的就是新正则。
+操作员提前查出的：**抄进去之后会多一类误拦**——用 Bash 的 here-document 写文件，正文里有一段的开头是名单里的 git 命令（比如 `(git -C . push)`），这条命令会被拒。R1 喂过，是这样：钩子看的是 Bash 命令的全文，分不清正文。
+这不是新的毛病（`git push` 开头的正文 v046-b55 以来就拦），只是新正则让它多了一种触发。两个角色都有 `Write`、`Edit`，钩子不看这两个工具。R1 在两份手册里各加一句（这一轮已改，推上去就生效）：
+测试 agent 第 3 节写「写文件用 `Write`、`Edit`，不用 Bash 的 here-document」和原因；reviewer 第 5 节「工具」那一条写「内容里带着名单里的 git 命令片段的，必须用 `Write`、`Edit` 写」。
+**v046-b70（只改测试）第 1 次 PASS。** `end` 那一圈的动作行有用例守了，`reviewer-isolation` 的组名改了。
+**v046-b71（只改测试）第 1 次 PASS。** `progress.md` 的完整标题、固定版本解析不了时不复用、`worktree list` 只登记一次，三条都有用例守；reviewer 做了 6 个实验。
+
+**R1 签发时的小疏漏两处**（两个 worker 都自己写明了，测试按实际行为写）：v046-b70 的条目说「`handledBase` 已经等于基准提交，所以这一圈的动作是 `end`」，其实 `end` 看的是 `notified` 里有没有结束通知；
+v046-b71 举的例子 `deadbee` 直接换上去，走不到要守的那一支（目录名跟着 sha 变了）。签发自查加一条。
+reviewer 的 `verdict.md` 第一行是一句过程话（b71），记一笔。
+
+判 PASS 之后查出来的 9 条，实质 0 条。三批的对照表都是 0 条：reviewer 做的实验和它自己报的边界，操作员没有另查出它没写的。
+
+R1 定的与做的：
+- 固定版本不动：还是 `7c9387d`（这一轮没有批次改 `src/`，代码与 HEAD 相同，锁文件没变；`follow` 复用现成的固定版本目录）。
+- 本项目配置的两条正则、SPEC 3.1、11.2（上面说了）。
+- 两份手册各加一句（上面说了）。
+- **v046-b75（16.50，带情形）：`collie init` 把三份手册带过去。** SPEC 14.47 留下的、外部项目试用之前要补的一条：到现在 `collie init` 只生成配置和 `.gitignore`，三个角色的系统提示词在别的项目里没有来源。
+- 第四十五次队列跑 b74、b75，`批次上限` 填 2。
+- D19、D20、D21 仍等所有者。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3954,6 +3998,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 依据见 14.52。只加不改，不带情形。
 - `test/follow.test.ts`：next.md 是「收工」时，`follow` 输出里有一行以 `follow: action=end at=` 开头、后面是一个 ISO 时间；那一行之后才是 `follow: 收工`。
 - `test/reviewer-isolation.test.ts`：`describe` 的组名 `reviewer-isolation: no write capability` 改成说清现在的样子（白名单里有写工具，隔离靠临时工作目录和事后检查），组里的用例一条不动。
+- 落地记录：v046-b70 于 2026-12-12 通过（14.55）。条目里「`handledBase` 已经等于基准提交，所以这一圈的动作是 `end`」那一句不准：`end` 看的是 `notified` 里有没有结束通知，worker 照实际的写。
 
 ### 16.47 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（v046-b71，只改测试）
 
@@ -3961,6 +4006,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `progress.md` 的标题：reviewer 没跑而结论被降级时，是完整的 `<结论>（reviewer 未跑，规则 <N> 降级）`，整行相等；把规则号去掉、或改回「reviewer 原判」，用例必须失败。
 - 固定版本解析不了时当不完整：next.md 的「固定版本」是一个解析不出来的字符串，目录已在且完好——`follow` 不复用它（目录被删掉，重建失败，走通知与退避）。把「解析不了」改成直接复用，用例必须失败。
 - `git worktree list` 那一条：不重建的一轮跑完之后，`worktree list` 里固定版本目录只登记一次、同一个前缀下没有别的条目。
+- 落地记录：v046-b71 于 2026-12-12 通过（14.55），三条都有用例守。条目里 `deadbee` 那个例子直接换上去走不到要守的那一支（目录名跟着 sha 变了），worker 自己换了一个造法。
 
 ### 16.48 模板的缺省 `bash_deny` 认得 git 的全局选项；名单加 `switch`、`clean`（v046-b73）
 
@@ -3970,6 +4016,8 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - 情形：S1 带全局选项的名单子命令拒绝（有队列里出现过的原样 `git -C "$D/proj" push -q "$D/origin.git" HEAD:main`）；S2 `switch`、`clean` 不带选项也拒绝；S3 tester 的钩子同样；K1 带了选项但子命令不在名单里的照旧放行；K2 名单原有的行为不变。
 - 已知会多拦的：`git --help commit`、`git --git-dir push`（最后一个词被当成子命令）。只会多拦，agent 换个写法就行。
 - 这一批通过之后 R1 做两件事：把模板里那两条照抄进本项目的 `.collie/collie.toml`（reviewer、tester 各一行）；改 SPEC 3.1 的配置块和 11.2「管不到」那一串。
+- 落地记录：v046-b73 于 2026-12-12 通过（14.55）。worker 照 R1 的正则原样用的。reviewer 和操作员喂出四种还放行的写法（值半裸半引号、不带值的短选项 `-p`、`-P`、`-C $(pwd)`），R1 定了不追，记在 11.2。
+  R1 把那两条照抄进了本项目的 `.collie/collie.toml`，SPEC 3.1、11.2 改了。多拦的一类（here-document 的正文里带着名单里的 git 命令）由两份手册里「写文件用 `Write`、`Edit`」接住。
 
 ### 16.49 `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（v046-b74）
 
@@ -3977,3 +4025,14 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - `push` 的第 4 个参数 `timeoutMs` 从可选改成必填，「没给时限就直接推」的那一支删掉。`src/` 里现有的 9 处调用都已经带了实参，不动。以后哪一处少传，类型检查就红——这是 reviewer 第 2、3 条缺口的补法，不逐处补用例。
 - 宽限之后发 `SIGKILL` 的那一段（reviewer 的第 1 条缺口）由 K1 [保持] 情形守：远端助手忽略 `SIGTERM`，调用带着超时的错误返回之后几秒内没有残留进程。
 - S1 [新]：少传时限的调用类型检查报错。测试里用 `typescript` 的 API 对 `src/git.ts` 加一段调用做一次类型检查；那一段调用写在测试的字符串里，不在任何源文件里，所以只多了验收测试的树上类型检查照旧通过，红检查的静态检查过得去。
+
+### 16.50 `collie init` 把三份手册带过去（v046-b75）
+
+依据见 14.47 留下的那一条（外部项目试用之前要补）、14.55。带情形，只改 `src/cli.ts` 的 `init` 和 `CliDeps`。
+- 三个角色运行时把仓库里的 `AGENT-worker.md`、`AGENT-tester.md`、`AGENT-reviewer.md` 当系统提示词读。`collie init` 从运行它的那份 Collie 的仓库根目录（`src/cli.ts` 所在目录的上两级，和 `templates/collie.toml` 同一个根）把三份抄到目标仓库的根目录。
+- 动手之前先确认三份都在；缺哪一份就报错退出（退出码 1），配置、`.gitignore`、手册一样都不写。`CliDeps` 加一个可选的测试钩子 `manualsDir`，用它换掉手册目录。
+- 目标仓库里已经有同名文件的，一个字节不动（`--force` 只管配置）；没有的才生成，内容和源文件逐字节相同。`created .collie/collie.toml for …` 那一行不变，每个手册后面各占一行。
+- 手册本身是 R1 的文档，这一批不动它们。手册里讲的是 Collie 自己的做法（命令、小节号），别的项目要由带过去的人照那个项目改。
+- 测试 agent 的工作目录是运行目录的 git worktree，里面只有被跟踪的文件：`collie init` 生成之后要把三份手册提交进那个仓库，测试 agent 那一步才读得到。`collie init` 不提交；不提交的话队列开头的 `worktree_clean`（`git status --porcelain` 必须为空）也过不了。
+- 情形：S1 新仓库里三份都生成、和源文件逐字节相同；S2 已有的不动，带不带 `--force` 都一样；S3 缺一份手册时报错、什么都不写；K1 配置那一段的现有做法不变（已存在又没带 `--force`、推不出仓库地址、`.gitignore`、输出第一行）。
+- 这一批通过之后 R1 改 SPEC 5 的命令表里 `collie init` 一行，并在 14.47 那一条记上落地。

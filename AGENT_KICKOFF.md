@@ -256,6 +256,7 @@ v0.1 已完成并验证；从 v0.2 起 Collie 用自己开发自己。你不写 
 - **测试 agent、reviewer 被钩子拦下的命令进 journal（v046-b65 起）。** 三个角色的 `tool.denied` 都记，和各自 stream 文件里数的对得上；数 stream 文件时注意真实的拒绝信息开头是 `PreToolUse:Bash hook error: command matches bash_deny pattern`。
   第四十三次队列头一回有真的被拒（b68 的测试 agent 2 条，都拦得对），它接着换了写法就过去了，汇报里没提（SPEC 14.54）。**每一个有被拒命令的会话，把它之后的所有 Bash 命令过一遍**，看同一条命令有没有换了写法又出现（写进脚本再执行、`git -C . push`、`git checkout --` 换成 `git restore`）。
   两个手册 2026-12-12 起写着「被钩子拦下就停，不自己换写法再试」；又出现的写进汇报。
+  从第四十五次队列起本项目配置里的名单认得 `git` 的全局选项，多了 `switch`、`clean`（v046-b73，SPEC 14.55）。它看的是 Bash 命令的全文：用 here-document 写的文件内容里，一段的开头是名单里的 git 命令时，那条命令会被拒（两个手册让它们用 `Write`、`Edit` 写文件）；重放命令时见到这种照实记成误拦，不算绕开。
 
 ## 第一步
 

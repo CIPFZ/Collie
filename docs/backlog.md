@@ -63,9 +63,10 @@
 > R1 签发自查（v046-b68 后，SPEC 14.54）：给一个函数加「防卡死」这类参数时写成必填的；写成可选的，每一处调用都要靠用例逐个守（v046-b68 的 `push` 写成可选，9 处调用里 6 处没有用例守）。改：v046-b74。
 > 手册里写「某某会被拦下」时，同时写清被拦下之后怎么办、哪种写法是可以的（测试 agent 被拦的 `git checkout -- src` 本来是撤自己改动的正当做法，手册没说该用 `git restore`，它自己换写法过去了，没提）。
 > 汇报里说某个显示是几位 sha 之前，先看渲染的地方是不是有意缩短的（`progress.md` 的「提交」一行用的是 `short()`）。
+> R1 签发自查（v046-b70、b71 后，SPEC 14.55）：条目里解释现有代码行为的那一句（「所以动作是 X」）、举的例子（「把值换成 Y」），写之前对着代码核一遍它真的走到要守的那一支（b70 的 `handledBase` 那句、b71 的 `deadbee` 例子都不准，worker 自己写明了）。
 
 更新时间：2026-12-12
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；v046-b67、b68、b69 已通过（SPEC 14.54；b68 的 reviewer 查出的测试缺口由 v046-b74 补）；队列从 v046-b73 起，固定版本 `7c9387d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；v046-b67、b68、b69 已通过（SPEC 14.54；b68 的 reviewer 查出的测试缺口由 v046-b74 补）；v046-b73、b70、b71 已通过（SPEC 14.55；b73 落地后 R1 把模板里的正则照抄进了本项目配置）；队列从 v046-b74 起，固定版本仍是 `7c9387d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -148,6 +149,7 @@
 | 135 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | passed |
 | 136 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | passed |
 | 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | pending |
+| 138 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -3420,3 +3422,47 @@ v046-b66 没有守住「固定版本解析不了时当不完整」那一句，`g
 - 改动任何受保护路径；改 `src/` 下任何文件；改这两个文件之外的文件
 - 改写或删去任何已有断言；把新用例写成永远通过的
 - 在系统临时目录里留下固定版本目录；新增依赖
+
+## v046-b75 `collie init` 把三份手册带过去（带情形）
+
+优先级：138　依赖：v046-b73
+
+到现在 `collie init` 只生成 `.collie/collie.toml`、`.collie/batches/` 和 `.gitignore` 的几行，不生成三份手册；三个角色运行时把仓库里的 `AGENT-worker.md`、`AGENT-tester.md`、`AGENT-reviewer.md` 当系统提示词读（`src/roles/` 下三个角色各自的 `*_MANUAL` 常量），别的项目要用 Collie，得有人把手册带过去（SPEC 14.47、16.50）。
+这一批让 `collie init` 从运行它的那份 Collie 的仓库根目录把三份手册抄到目标仓库的根目录，为拿一个外部项目试跑做准备。手册本身是 R1 的文档，这一批不动它们。
+按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b75/`；你只写实现，不能改那个目录。
+
+情形：
+- S1 [新] 一个新建的 git 仓库（没有 remote），根目录没有 `AGENT-*.md`：`collie init --repo https://github.com/acme/widgets --name widgets` 退出码 0；根目录下多了 `AGENT-worker.md`、`AGENT-tester.md`、`AGENT-reviewer.md` 三个文件，和运行这份 cli 的 Collie 仓库根目录下的同名文件逐字节相同；`.collie/collie.toml`、`.collie/batches/`、`.gitignore` 照旧生成；输出里 `created .collie/collie.toml for widgets (https://github.com/acme/widgets)` 那一行不变，后面每个手册各一行 `created AGENT-<角色>.md`
+- S2 [新] 根目录原来就有 `AGENT-worker.md`、内容是自己写的：`collie init --repo https://github.com/acme/widgets --name widgets` 退出码 0，那个文件的内容一个字节不变，输出里有一行 `left AGENT-worker.md (already exists)`，另外两份生成；之后带上 `--force` 再跑一次（配置已存在），那个文件还是不变
+- S3 [新] 手册目录里缺一份（只有 `AGENT-worker.md`、`AGENT-tester.md`；手册目录由 `CliDeps` 的 `manualsDir` 指定）：`collie init --repo https://github.com/acme/widgets --name widgets` 退出码 1，输出里写着缺的是 `AGENT-reviewer.md`；`.collie/`、`.gitignore` 都没有被写，根目录也没有多出手册
+- K1 [保持] 配置那一段的做法不变：`.collie/collie.toml` 已存在又没带 `--force`，退出码 1、输出里有 `already exists`，什么都不写（手册也不写）；origin 不是 GitHub 的地址又没给 `--repo`，退出码 1、输出里有 `pass --repo <url>`，什么都不写；origin 是 GitHub 的 ssh 地址时转成 https 地址；`.gitignore` 里已有的行不重复
+
+接口：
+- `src/cli.ts` 导出的 `main` 和 `CliDeps`；`manualsDir?: string` 是这一批新加的可选字段（测试钩子），现在 `CliDeps` 上还没有：测试里把它放进不带标注的常量，经 `as unknown as Partial<CliDeps>` 交给 `extra`（手册第 2 节的办法）。缺省的手册目录是 `src/cli.ts` 所在目录的上两级，和 `src/cli.ts` 里 `TEMPLATE` 的取法同一个根
+- 调用的办法照 `test/cli.test.ts` 里 `init` 的三条用例：`Sandbox` 的 `box.cli(['init', …], undefined, extra)`，`extra` 就是往 `CliDeps` 里加字段（`Sandbox` 在 `test/support/sandbox.ts`）
+- 三个文件名和角色的对应关系见 `src/roles/worker.ts`、`src/roles/tester.ts`、`src/roles/reviewer.ts` 里各自的 `*_MANUAL` 常量；这一批要什么见 16.50
+
+条目：
+1. 读 SPEC 16.50。`src/cli.ts` 的 `init`：动手写任何东西之前，必须先确认手册目录里三份手册都在（文件名用 `src/roles/` 里那三个 `*_MANUAL` 常量，不要另写一遍字面量）；缺哪一份就往 `deps.err` 输出一行、写明缺的是哪一份，以退出码 1 结束，配置、`.gitignore`、手册一样都不写。手册目录缺省是运行这份 cli 的 Collie 仓库的根目录；`CliDeps` 加一个可选的 `manualsDir?: string`，给了就用它。
+2. 写完配置和 `.gitignore` 之后，把三份手册逐个抄到目标仓库的根目录（`deps.cwd`）：那里已经有同名文件的，一个字节不动（带不带 `--force` 都一样，`--force` 只管配置）；没有的才写，内容和源文件逐字节相同。输出：`created .collie/collie.toml for …` 那一行不变，每个手册后面各占一行：`created AGENT-worker.md` 或 `left AGENT-tester.md (already exists)`（文件名用常量拼）。
+3. 不改别的：不动 `templates/collie.toml`、三份手册本身、`.gitignore` 的规则、别的命令。R1 查过：`test/cli.test.ts` 里 `init` 的三条用例断言的是退出码、配置内容、`.gitignore` 的行和输出里的片段，这一批之后照旧成立；别的测试文件里没有调用 `collie init` 的用例（其余的 `init` 都是 `git init`）。
+   已有断言一条都不改。别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
+
+本批次只改 `src/cli.ts`。`src/` 下别的文件一个都不改；`templates/`、三份手册（受保护路径）你不能改；别的测试文件、`test/acceptance/` 下的文件你不能改。可以给改动的内部函数补单元测试，放在 `test/cli.test.ts`，只加不改，在「偏离或疑问」里逐条列出（不算证据）。
+你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 本批次的验收测试通过 | `npm test -- test/acceptance/v046-b75` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径（含 `AGENT-*.md`）；改 `templates/collie.toml`；改 `src/cli.ts` 之外的 `src/` 文件
+- 覆盖目标仓库里已有的手册（`--force` 也不许）；在缺手册时照样生成配置
+- 改动配置、`.gitignore` 的现有做法；新增依赖
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 测试里访问网络；把生成的文件留在仓库里
