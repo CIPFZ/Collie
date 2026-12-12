@@ -3152,4 +3152,22 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b78 · r-20261212132509 · PASS
+
+- 时间：2026-12-12T13:47:49.889Z
+- 裁定：规则 10，四条新用例按条目写成，task 点名的每种改坏写法（可选参数、默认值、并上 undefined、改名；复制来源换成 Collie 根；只报第一份；抄手册挪到检查之前）都让对应用例失败；只改了两个测试文件，没有改已有断言。
+- 提交：`2a89db6`
+- 验收命令：6/6 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1907 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/invariants.test.ts test/cli.test.ts` → exit 0，126 passed, 0 failed
+  - `grep -qF "the time limit is exactly number, with no default (SPEC 16.49, v046-b78)" test/invariants.test.ts && grep -qF "init copies the manuals from manualsDir, not from the Collie root" test/cli.test.ts && grep -qF "init names every missing manual, one line each, and writes nothing" test/cli.test.ts && grep -qF "init writes no manual on the paths that write nothing" test/cli.test.ts` → exit 0，exit 0
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/48980479945
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
