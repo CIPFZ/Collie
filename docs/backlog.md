@@ -57,9 +57,12 @@
 > R1 签发自查（v046-b61、b62 后，SPEC 14.52）：写「R1 查过：某一处不读模板、不受影响」之前，把那一条用例读一遍（b62：`test/runner-claude.test.ts` 第 143 行就读模板）。
 > 点名允许改写旧用例的批次：条目末句（「现有用例因本批次的改动而失败时只许做最小改动」）和「额外禁止」（「改点名之外的测试文件」）要写成不打架的，后者加上「按条目末句做的最小改动除外，逐条列出」。
 > 写缺省清单、白名单这类「放行哪些」的东西时按需要逐个写名字，不写通配的一类（b61 的 `ANTHROPIC_*` 把那个会话带来的 12 个变量也放了进去）。往配置里加一个带缺省值的可选项时，查一遍 `test/config.test.ts` 的 `has the limits of SPEC 3.1` 有没有整份比较。
+> R1 签发自查（v046-b61 落地后、b65、b66 后，SPEC 14.53）：改了 agent 怎么调模型接口的东西（环境、模型、提示词），落地后的第一轮请操作员对用量（每个会话没命中缓存的输入 token）和花费。
+> 写「接口要哪些变量」的清单时，除了认人、找路的，还要问「CLI 在这台机器上要带着哪个变量才和操作员试的时候一个样」。情形里写「有 A、没有 B」之前先想一遍会不会太弱，要求完整写法的把完整写法写进情形（b65 的 S4：标题的规则号去掉也不红）。
+> 在本项目配置里写一份会代替缺省值的整段时，记下什么时候把它去掉（v046-b69 进了固定版本之后去掉 `[env]`）。
 
 更新时间：2026-12-11
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；队列从 v046-b64 起，固定版本 `bd97725`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；队列从 v046-b67 起，固定版本 `6f5e55d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -139,6 +142,7 @@
 | 132 | v046-b68 | R2 和 `follow` 的 `git push` 带时限（带情形） | v046-b44, v046-b59 | pending |
 | 133 | v046-b69 | 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（带情形） | v046-b61 | pending |
 | 134 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | pending |
+| 135 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -3218,12 +3222,13 @@ v046-b60 给 `bash_deny` 的分段补了三处。它的 reviewer 做实验查出
 优先级：133　依赖：v046-b61
 
 v046-b61 让运行器只把允许清单里的环境变量交给 agent。第四十一次队列之后的实验查出：缺省清单里模型接口写的是整类 `ANTHROPIC_*`，这台机器上起 `follow` 的那个会话自己设的另外 12 个 `ANTHROPIC_` 变量也跟着传给了 agent，接口要用的只有两个（SPEC 14.52、16.45）。
-reviewer 另查出三处：缺省清单少一项没有用例红；`allow = []` 被接受这件事没有用例守；`allow` 的项两头都带 `*`（`*A*`）被接受、运行时却一个变量也匹配不上（16.38 写的只有三种写法，是实现对得不严）。这一批把模型接口收成三个名字、把两头都带 `*` 的拒掉，并用 [保持] 情形守住整份清单。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b69/`；你只写实现，不能改那个目录。
+reviewer 另查出三处：缺省清单少一项没有用例红；`allow = []` 被接受这件事没有用例守；`allow` 的项两头都带 `*`（`*A*`）被接受、运行时却一个变量也匹配不上（16.38 写的只有三种写法，是实现对得不严）。
+第四十二次队列又查出一条：`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` 不在缺省清单里，少了它 agent 的提示缓存不起作用，那一轮的花费是以前的几倍（SPEC 14.53）。这一批把模型接口收成三个名字、把两头都带 `*` 的拒掉、把这一个名字加进缺省清单，并用 [保持] 情形守住整份清单。按新流程走：下面的「情形」先由测试 agent 写成验收测试，放在 `test/acceptance/v046-b69/`；你只写实现，不能改那个目录。
 
 情形：
 - S1 [新] 配置就是 `templateConfig()`（没有 `env` 这一段）；跑之前往 `process.env` 里放进 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`ANTHROPIC_DEFAULT_OPUS_MODEL`、`ANTHROPIC_SMALL_FAST_MODEL`、`ANTHROPIC_CUSTOM_HEADERS`（跑完恢复原样）；以角色 `worker` 跑一次：替身 `query` 收到的 `options.env` 里有前三个，没有后三个
 - S2 [新] 用 `parseConfig` 读一份 `[env]` 的 `allow` 是 `["*A*"]` 的配置：抛错，信息里有 `*A*`
-- K1 [保持] 配置就是 `templateConfig()`；往 `process.env` 里给缺省清单的每一项各放一个变量——`PATH`、`HOME`、`TMPDIR`、`SHELL`、`LANG`、`TERM` 用它们本来的值，另放 `LC_ALL`、`HTTP_PROXY`、`http_proxy`、`NO_PROXY`、`IS_SANDBOX`、`SSH_AUTH_SOCK`、`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`npm_config_REGISTRY`（跑完恢复原样）——再放几个清单之外的：`npm_lifecycle_event`、`npm_package_name`、`NODE`、`INIT_CWD`，和一个名字以 `CLAUDE_CODE_` 开头的变量；以角色 `worker` 跑一次：`options.env` 里前一组每一个都在，后一组一个都不在。把缺省清单的任何一项拿掉，这条用例必须失败
+- K1 [保持] 配置就是 `templateConfig()`；往 `process.env` 里给缺省清单的每一项各放一个变量——`PATH`、`HOME`、`TMPDIR`、`SHELL`、`LANG`、`TERM` 用它们本来的值，另放 `LC_ALL`、`HTTP_PROXY`、`http_proxy`、`NO_PROXY`、`IS_SANDBOX`、`SSH_AUTH_SOCK`、`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`npm_config_REGISTRY`、`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（跑完恢复原样）——再放几个清单之外的：`npm_lifecycle_event`、`npm_package_name`、`NODE`、`INIT_CWD`，和一个名字以 `CLAUDE_CODE_` 开头、又不是 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` 的变量；以角色 `worker` 跑一次：`options.env` 里前一组每一个都在，后一组一个都不在。把缺省清单的任何一项拿掉，这条用例必须失败
 - K2 [保持] 用 `parseConfig` 读一份 `[env]` 的 `allow` 是 `[]` 的配置：抛错
 - K3 [保持] 配置里写了 `env` 时照配置来：`allow` 是 `["ANTHROPIC_*"]` 时，`ANTHROPIC_DEFAULT_OPUS_MODEL` 传下去
 - K4 [保持] 三个角色各跑一次：交给 SDK 的选项的键恰好是现有代码给的那些（照 `src/runner/claude.ts` 里现在的 `queryOptions` 列：`settingSources`、`model`、`maxTurns`、`systemPrompt`、`tools`、`allowedTools`、`cwd`、`abortController`、`permissionMode`、`allowDangerouslySkipPermissions`、`env`、`spawnClaudeCodeProcess`；测试 agent 和 reviewer 另有 `hooks`，reviewer 另有 `disallowedTools`；次序不限）。这一批不给选项加键，也不去掉键
@@ -3232,15 +3237,16 @@ reviewer 另查出三处：缺省清单少一项没有用例红；`allow = []` �
 接口：
 - `src/runner/claude.ts` 导出的 `ClaudeRunner`、`ClaudeQuery`、`ClaudeQueryParams`、`DEFAULT_ENV_ALLOW`（缺省清单）和判断一项配不配得上一个变量名的内部函数；替身 `query` 与 `scripted` 照 `test/runner-claude.test.ts` 开头；`options.env` 是替身收到的选项里的 `env`
 - 配置：`src/schema/index.ts` 导出的 `CollieConfig`、`parseConfig`、`ENV_ALLOW_ITEM_PATTERN`（`allow` 每一项的写法）；模板配置用 `test/support/template-config.ts` 的 `templateConfig()`；往 `process.env` 里放变量、跑完恢复，照 `test/runner-claude.test.ts` 的 `options.env does not contain GITHUB_TOKEN or GH_TOKEN`
-- 写法与缺省清单见 SPEC 3.1 的 `[env]` 一段（收成之后是 16 项）与 16.38、16.45
+- 写法与缺省清单见 SPEC 3.1 的 `[env]` 一段（收成之后是 17 项）与 16.38、16.45
 
 条目：
-1. 读 SPEC 3.1 里 `[env]` 那一段与 16.45。`src/runner/claude.ts` 的缺省清单（`DEFAULT_ENV_ALLOW`）：`ANTHROPIC_*` 换成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，共 16 项；清单上面那段说明跟着改。`templates/collie.toml` 里 `[env]` 那段注释中的缺省清单跟着改（仍然是注释，不加成真的键）。
+1. 读 SPEC 3.1 里 `[env]` 那一段与 16.45。`src/runner/claude.ts` 的缺省清单（`DEFAULT_ENV_ALLOW`）：`ANTHROPIC_*` 换成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，再加上 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（SPEC 14.53：少了它 agent 的提示缓存不起作用），共 17 项；清单上面那段说明跟着改。`templates/collie.toml` 里 `[env]` 那段注释中的缺省清单跟着改（仍然是注释，不加成真的键）。
 2. 读 16.38、16.45。`src/schema/index.ts`：`allow` 的项两头都带 `*` 的不合法——只许完整的名字、以 `*` 结尾、以 `*` 开头三种；报错时指出是哪一项。
 3. 不改别的文件，不改 `.collie/collie.toml`。R1 查过：`test/acceptance/v046-b61/` 里没有一条用例往 `process.env` 放 `ANTHROPIC_` 开头的变量，也没有一条断言缺省清单的内容；`test/config.test.ts` 没有断言缺省清单。已有断言一条都不改。
    别的现有用例因为本批次的新行为而失败时：只许做新行为直接要求的最小改动（往序列里加事件、个数加一这一类），不许删断言、不许把断言改松，在「偏离或疑问」里逐条列出原断言与现断言；拿不准是不是新行为直接要求的，才停下不改，写明是哪一条。
 
 本批次只改 `src/runner/claude.ts`、`src/schema/index.ts`、`templates/collie.toml`（只改那段注释）；可以给新加或改动的内部函数补单元测试，放在对应的现有测试文件里，只加不改，在「偏离或疑问」里逐条列出（不算证据）。`test/acceptance/` 下的文件你不能改：你认为某条验收测试写错了，停下，照 `AGENT-worker.md` 第 5 节在汇报里写明并列进 `disputed_tests`。
+（给签发的人记一笔：R1 2026-12-12 在本项目的 `.collie/collie.toml` 里写了整份 `[env] allow`，为了不等这一批就先把那一个名字带上；这一批进了固定版本之后，R1 把那一节去掉。）
 
 验收标准：
 
@@ -3289,3 +3295,34 @@ v046-b62 之后模板里 reviewer 的工具带 `Write`、`Edit`，`test/reviewer
 - 改动任何受保护路径；改 `src/` 下任何文件；改这两个文件之外的文件
 - 改写或删去任何已有断言（改一个 `describe` 的组名不算）；把新用例写成永远通过的
 - 新增依赖
+
+## v046-b71 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试）
+
+优先级：135　依赖：v046-b65, v046-b66
+
+三处小的（SPEC 14.53、16.47），都是 reviewer 做实验查出来的。v046-b65 的 S4 只断言 `progress.md` 的标题里有「reviewer 未跑」、没有「reviewer 原判」，把规则号去掉也不红。
+v046-b66 没有守住「固定版本解析不了时当不完整」那一句，`git worktree list` 那条断言单独逼不红。实现都对，这一批只写测试，不带情形。
+
+条目：
+1. 读 SPEC 16.41 与 16.47。`test/progress.test.ts` 加一条用例，`describe` 的标题是 `progress title for a skipped reviewer is exact (SPEC 16.41, v046-b71)`：`renderEntry` 渲染一个 `reviewerSkipped: true`、结论被规则 9 降成 FIX 的条目，标题恰好是 `### <批次> · <运行> · FIX（reviewer 未跑，规则 9 降级）`（整行相等；条目的搭法照这个文件里已有的那条「reviewer 原判 PASS，规则 6 降级」的用例）。把 `src/progress.ts` 里的规则号去掉、或者改回「reviewer 原判」，这条用例必须失败。
+2. 读 SPEC 16.34 里 v046-b57 那一段与 16.47。`test/follow.test.ts` 加两条用例，`describe` 的标题是 `pinned dir: unresolvable sha is not intact; worktree list has one entry (SPEC 16.34, v046-b71)`，搭法照 v046-b66 加的那一组：
+   - 先让 `follow` 建出固定版本目录；把 next.md 的「固定版本」换成一个解析不出来的字符串（比如 `deadbee`），换一个基准提交跑一轮：`follow` 没有复用它——那个目录被删掉了，重建失败，走「固定版本目录准备失败」的通知与退避。把 `src/follow.ts` 里「解析不了」那一支改成直接复用，这条用例必须失败。
+   - 目录完好的一轮（不重建）跑完之后，`git worktree list --porcelain` 里固定版本目录只登记一次，同一个前缀（`collie-r2-<项目名>-<sha12>`）下没有别的条目。
+3. 只加不改：不改任何已有断言（v046-b66 加的那三条也不改），不动 `src/` 下任何文件。R1 查过：`test/progress.test.ts` 里没有带 `reviewerSkipped` 的条目；`test/follow.test.ts` 里没有「固定版本解析不了」的用例。
+
+本批次只改 `test/progress.test.ts`、`test/follow.test.ts`（只加用例）。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这两个测试文件通过 | `npm test -- test/progress.test.ts test/follow.test.ts` | exit 0 |
+| 新的一组用例在 | `grep -qF "progress title for a skipped reviewer is exact (SPEC 16.41, v046-b71)" test/progress.test.ts && grep -qF "pinned dir: unresolvable sha is not intact; worktree list has one entry (SPEC 16.34, v046-b71)" test/follow.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件；改这两个文件之外的文件
+- 改写或删去任何已有断言；把新用例写成永远通过的
+- 在系统临时目录里留下固定版本目录；新增依赖

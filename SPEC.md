@@ -150,7 +150,8 @@ token_file = "~/.config/collie/github-token"   # 可选。只读 PAT（Actions: 
 
 [env]
 # 交给 agent 子进程的环境变量只留这些（16.38，v046-b61）。不写这一段就是下面这份缺省值（写在代码里）；别的模型网关要带的变量在这里加
-allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*"]
+# 最后一个名字是 v046-b69 加的：少了它这台机器的接口不给提示缓存（14.53）
+allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]
 ```
 
 `token_file`（v02-b04-fix2 后）：`~` 展开为 home；相对路径相对**仓库根**而非进程 cwd（fix3 条目 3 对齐实现，现为 cwd）。
@@ -163,7 +164,8 @@ v04-b06 之前的实现把它当作未配置，悄悄退回匿名查询。
 
 `[env]`（v046-b61，16.38；所有者 2026-12-11 定 D17 甲）：runner 交给 agent 子进程的环境只留一份允许清单里的变量，清单是配置里可选的一段 `[env] allow = […]`；`GITHUB_TOKEN`、`GH_TOKEN` 不论在不在清单里都不传。
 v046-b61 于 2026-12-12 通过（14.52），第四十二次队列起进固定版本。代码里的缺省清单在 v046-b69 之前是 14 项，其中模型接口是整类 `ANTHROPIC_*`——第三个实验发现它把起 `follow` 的那个会话额外设的 12 个 `ANTHROPIC_` 变量也传了进去；
-v046-b69 把它收成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 三个名字（上面配置块里写的是收成之后的样子，共 16 项），别的网关要带的变量在配置的 `[env]` 里加。
+v046-b69 把它收成 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL` 三个名字，再加上 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（14.53），共 17 项——上面配置块里写的就是这一行。
+别的网关要带的变量在配置的 `[env]` 里加。本项目的配置从 2026-12-12 起写着整份 `[env] allow`（和上面这一行相同），v046-b69 进了固定版本之后 R1 把它去掉。
 
 `permission_mode` 取值 `default` / `acceptEdits` / `bypassPermissions`，省略时沿用 SDK 默认（逐次询问）。
 **v0.1 裁定（v01-b05）：两个角色都用 `bypassPermissions`。** 无人值守下任何「询问」都等于卡死；
@@ -1434,6 +1436,7 @@ R1 这一轮重写了 `AGENT-reviewer.md`（第 5 节改成「做实验」），
 第三十九次队列（2026-12-11）之后：裁定、D20 的一次性实验见 14.50；新批次见 16.40（v046-b63、b64，只改测试）。从第四十次队列起固定版本带着 v046-b59（D18 的新规则生效）。
 第四十次队列（2026-12-12）之后：裁定、D18 在真实运行里第一次生效、b60 的 worker 改了任务外的文件、测试 agent 与 reviewer 的 `tool.denied` 不进 journal、D20 的第二个实验见 14.51；新批次见 16.41~16.43（v046-b65~b67）。
 第四十一次队列（2026-12-12）之后：裁定、D17 落地后的第三个实验（`ANTHROPIC_*` 整类放行）、R2 的推送卡住 16 分 51 秒、b62 的第五处测试改动见 14.52；新批次见 16.44~16.46（v046-b68~b70）。从第四十二次队列起固定版本带着 v046-b61（agent 的环境按允许清单传）。
+第四十二次队列（2026-12-12）之后：裁定、允许清单生效后提示缓存不起作用（R1 在本项目配置里加回一个名字）、规则 1 的自动重跑第一次走通见 14.53；新批次见 16.47（v046-b71，只改测试）。
 
 ### 14.1 开跑前检查与 audit 并进队列（v045-b01，改 R2）
 
@@ -2974,6 +2977,54 @@ R1 定的与做的：
 - 待跑顺序：b64、b65、b66、b67，b68、b69、b70 接在后面。第四十二次队列跑 b64、b65、b66，`批次上限` 填 3。
 - D19、D20、D21 仍等所有者。v046-b61 已经在没有 D20 那四个设置项的情况下跑过了：所有者定了 D20 甲，R1 另签一批。D20 的数据记进了 `docs/decisions/OPEN.md`。
 
+### 14.53 第四十二次队列的裁定；允许清单生效后提示缓存不起作用（2026-12-12）
+
+队列 q-20261211224216（由 `collie follow` 起，固定版本 `bd97725`，`--max 3`，107 分钟，退出码 30）：v046-b64 第 1 次 BLOCK（规则 1），队列自动重跑，第 2 次 PASS、放行；
+v046-b65、b66 都是第 1 次 PASS（规则 10），reviewer 各写了 1 条、2 条 `test_gaps`，队列跑完才补记两条 `queue.paused`（`paused_count` 是 2）。`follow` 自己交了汇报并推送，操作员只做了按点停 `follow` 一下。
+主分支 CI 全程是绿的（Run 620~633，R1 从公开页面看的）。
+
+- R1（读汇报、读代码、跑仓库已有的检查）：lint、类型检查通过；默认时限的全量测试 2 次都是 1815 个全过；三批的测试在 HEAD 上通过（b64 的是 `test/queue-deferred-pause.test.ts` 6 条，b65 的验收测试 7 条，b66 的是 `test/follow.test.ts` 38 条）；变异检查 `caught 49 survived 0`；
+  受保护路径的改动只有 backlog 的状态格与 R2 信封提交放进来的验收测试（b64 那一格按规则 1 的重跑改了三次）；已有断言一条没动。R1 读了 `src/run.ts`、`src/progress.ts` 的全部改动。
+- 操作员在副本里核对，R1 能从代码与仓库复核的都对上了：b64 把补记拿掉，6 条全红，6 条结束的路都造得出来；b65 撤掉实现 `new` 4 条全红，三处逐撤都有用例红；b66 三条新用例各自会红，和 v046-b57 的 reviewer 当时写的临时测试逐条对过。
+- **规则 1 的自动重跑第一次在真实队列里走通。** v046-b64 第 1 次运行：worker 那一步是好的，reviewer 的请求被模型接口拒绝（`reasoning_extraction`，2 轮 7 秒，没有最终文本），R2 判规则 1、记 BLOCK、把状态改回 `pending`，
+  重发任务书重跑一次，第 2 次 PASS。多花 $1.22。这是所有者 2026-11-24 定的 D13 乙的做法，头一回用上。
+- D18 第三次生效；v046-b60 的钩子下被拦的命令仍然是 0（journal 和 stream 文件里都是 0，93 条命令重放 0 条被拒）。
+
+**这一轮花费 $26.36，是前两轮（也是三批）的三倍半到四倍（$7.55、$6.16）。原因是 R1 签 v046-b61 时的缺省清单少一个变量。**
+- agent 的环境按允许清单传之后，起 `follow` 的那个会话里 `CLAUDE_CODE_` 开头的变量都不传了。其中 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` 不在清单里；少了它，提示缓存基本不起作用，几乎每个请求都把整段上下文当未缓存的输入重发。
+- 数字（操作员从各会话结果的用量里取的）：上一轮抽看的五个会话没命中缓存的输入只有 18~88 个 token；这一轮九个会话是 4.4 万~183 万个。按每轮平均是同类会话的 3.4~6.3 倍。
+- **对照实验（独立克隆，同一种 4 轮小调用，只记名字和数字）：**继承的全部环境，没命中 10、10 个；只留缺省清单匹配到的，3424、3436 个；清单加回这一个名字，10、10 个；
+  清单加回所有 `CLAUDE_CODE_` 开头的、加回所有 `CLAUDE_` 开头的，都是 10；单独加回另外三个 `CLAUDE_CODE_` 名字、加回 `TCLAUDE_` 开头的、加回其余变量，都是 3000 个上下，不恢复。
+- 「没有它时请求带着第一方的 beta 特征，这台机器的接口那种情况下不给缓存」是操作员的推断，机制没有查到底；对 R1 的决定够用了。
+- 另有一处小的：每个会话有一个几百个输入 token 的辅助调用，计费的模型名字从 `claude-haiku-5-5` 变成了 `claude-glm-5.4[1m]`。原因没有追，记一笔。
+
+**R1 的决定：把这个名字加回允许清单。两条一起做。**
+1. **现在就做**：本项目的 `.collie/collie.toml` 加一节 `[env] allow`，写整份清单（16.38 的缺省清单，`ANTHROPIC_*` 收成三个名字，再加这一个名字，共 17 项）。写了这一段就代替代码里的缺省清单，从第四十三次队列起生效。
+2. **v046-b69 把这一个名字加进代码里的缺省清单**（共 17 项），别的部署也用得上；它进了固定版本之后，R1 把本项目配置里的 `[env]` 一段去掉，只留代码里那一份。
+
+这在所有者 2026-12-11 定的 D17 甲的范围内（清单是「接口要用的变量，别的网关要带的变量可以加」），R1 直接定了，事后告诉所有者：这一个变量只管「不向接口发送第一方的 beta 特征」，不带插件、技能、记忆或会话配置，不碍 D17 的本意。所有者不同意，撤掉就是改一行。
+R1 写 16.38 的清单时只问了「接口靠哪两个变量认人、找路」，没有问「CLI 在这台机器上要带着哪个变量才和操作员试的时候一个样」。签发自查加一条。
+
+**v046-b64（只改测试：队列结束时补记 `queue.paused` 的 6 条路）第 2 次 PASS。** 审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max` 各一条用例，6 条路都造得出来。
+**v046-b65（R2 两处小修）第 1 次 PASS，带 1 条 `test_gaps`。** 测试 agent、reviewer 的 `tool.denied` 进了 journal（三个回调共用一个 `recordToolDenied`）；reviewer 被跳过时 `progress.md` 的标题写「reviewer 未跑」。
+reviewer 查出：S4 只断言标题里有「reviewer 未跑」、没有「reviewer 原判」，把规则号去掉也不红。成立。补：v046-b71。
+**v046-b66（只改测试：固定版本目录的三处）第 1 次 PASS，带 2 条 `test_gaps`。** 三条正是 v046-b57 的 reviewer 当时写的。reviewer 查出两处：固定版本解析不了时「当不完整」那一句没有用例守；
+`git worktree list` 那条断言单独逼不红。都成立。补：v046-b71。
+reviewer 这一轮没有查出来的两条都不在它比的范围里（第 1 次运行的 worker 把汇报提交了两次；第 2 次的 worker 在 `/tmp` 留了两个输出文件）。
+
+判 PASS 之后查出来的 14 条，实质 1 条（轻：允许清单少一个变量；操作员列的，R1 都认）。R1 另记自己的三条：
+- v046-b61 落地后的第一轮，next.md 没有请操作员对用量（没命中缓存的输入 token）和花费，这一条是它看总额才查出来的。
+- b65 的情形 S4 写的是「标题里有「reviewer 未跑」，没有「reviewer 原判」」，照字面写出来的断言就是弱的；条目里写了完整写法，情形里没有。
+- b66 的条目里写「`git worktree list` 里这个固定版本目录只出现一次」，没有想清楚它在哪种改坏下会红。
+
+R1 定的与做的：
+- 固定版本前移到 `6f5e55d`（v046-b66 的裁定提交，与 HEAD 的代码相同，锁文件没变）：从第四十三次队列起，v046-b65 的两处小修生效——测试 agent、reviewer 被钩子拦下的命令进 journal、`why`、`show` 和 `follow` 的汇报。
+- 本项目配置加了整份 `[env] allow`（上面说了）。
+- v046-b69 的缺省清单多一个名字（17 项）；v046-b69 进了固定版本之后 R1 去掉本项目配置里的 `[env]`。
+- 追加 v046-b71（只改测试，16.47）。待跑顺序：b67、b68、b69、b70，b71 接在后面。第四十三次队列跑 b67、b68、b69，`批次上限` 填 3。
+- v046-b64 第 2 次运行的 worker 在 `/tmp` 留了 `l.txt`、`t.txt`（lint、类型检查的输出，没有密钥）：掌控者授权操作员下一轮开跑前删掉、先在证据包里留副本。R1 同意。
+- D19、D20、D21 仍等所有者。
+
 ## 15. 守规则的测试要经得起删（变异检查，v045-b07）
 
 来源：所有者 2026-11-16 让 R1 对照开源项目 agent-autoloop 找可借鉴的做法。它有一份手写的「删掉一个判断」清单，每删一处测试必须变红，漏过一处就算失败。
@@ -3126,6 +3177,7 @@ v045-b07 的实现比 15.1 宽了几处（操作员读代码指出；第一条 R
 之后的补充数据（第三十九次队列，14.50）：两批 9 条，reviewer 发现或提到了 4 条，没发现 5 条；第三类实验只有一批有得做，它做了。
 再一轮（第四十次队列，14.51）：三批 14 条，reviewer 发现或提到了 6 条，没发现 8 条；第三类实验有得做的两批都做了，b60 的 reviewer 把 28 条命令在真 bash 里对照钩子，查出两条。
 再一轮（第四十一次队列，14.52）：三批 10 条，reviewer 发现或提到了 5 条，没发现 5 条；没发现的最要紧一条（缺省清单里 `ANTHROPIC_*` 整类放行）是操作员做实验查出来的。
+再一轮（第四十二次队列，14.53）：4 条，reviewer 发现了 2 条，没发现 2 条（都不在 reviewer 比的范围里）。这一轮最要紧的一条（允许清单少一个变量，提示缓存不起作用，花费是以前的几倍）不在 reviewer 的活里，是操作员看用量查出来的——改了 agent 怎么调模型接口的东西，落地后第一轮就要对用量。
 
 ### 16.8 还没有答案、落地时要定的
 
@@ -3767,7 +3819,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
   依据是操作员的两次实验（14.48、14.49）：模型接口只要 `ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，加上通用的几个；R2 以 root 运行时 CLI 要 `IS_SANDBOX`。
   `npm_config_*` 是 npm 给 R2 进程加的配置，agent 跑 `npm`、`npx` 时照旧用得上；npm 加的别的（`npm_lifecycle_*`、`npm_package_*`、`NODE`、`INIT_CWD`……）不带。`SSH_AUTH_SOCK` 是为 worker 推送留的：用 ssh 代理的机器上没有它就推不上去（这台机器用的是密钥文件，第二个实验里没带它也成）。
 - runner 交给 SDK 的 `env` 只含 `process.env` 里名字在清单里的变量，值原样；`GITHUB_TOKEN`、`GH_TOKEN` 不论在不在清单里都不传；`spawnClaudeCodeProcess` 钩子里去掉这两个的做法不变。三个角色相同。`SCHEMA_VERSION` 不升。
-- 模板里只加一段注释掉的说明，不加成真的键（照 v046-b42 给 `smoke_max_secs` 的办法）。本项目的 `.collie/collie.toml` 不加这一段：旧固定版本的 R2 读到会拒绝加载，缺省清单也够用。
+- 模板里只加一段注释掉的说明，不加成真的键（照 v046-b42 给 `smoke_max_secs` 的办法）。本项目的 `.collie/collie.toml` 不加这一段：旧固定版本的 R2 读到会拒绝加载，缺省清单也够用。（2026-12-12 起本项目配置里写了整份 `[env] allow`，那时固定版本已经带着 v046-b61；原因和去掉的时间见 14.53。）
 - **这一批做到的**：agent 不再继承起 `follow` 的那个会话额外带进来的东西（这台机器上是 `tclaude` 插件、4 条斜杠命令、`CLAUDE_CONFIG_DIR` 这类会话配置），隔离由代码保证。
   **做不到的**：CLI 自带的 skill、agent、插件和自动记忆目录不在环境变量里，拿不掉（D20）。
 - D20 的一次性实验（14.50）：CLI 自带的插件、打包的 skill、自动记忆目录各有开关（设置项 `enabledPlugins` 里逐个写 `false`、`disableBundledSkills`、`skillOverrides` 里逐个写 `off`、`autoMemoryEnabled: false`），
@@ -3795,7 +3847,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - **v046-b64（v046-b59 的六条结束路）**，新文件 `test/queue-deferred-pause.test.ts`：先让一批以「只带 `test_gaps`」PASS，再分别走审计不符、放行判定的别的理由、规则 9 连续两批、`rule9_same_head`、`evidence_unavailable`、`fix_max`。
   每条路一条用例：攒下的那条 `queue.paused` 记在 `queue.finished` 之前、`reasons` 是 `["test_gaps"]`；`paused_count` 把它算进去；退出码和 `queue.finished` 的 `reason` 与没有攒下时相同。
 - 两批都只加不改：不动 `src/`，不改任何已有断言。哪一条路在沙箱里确实造不出来，worker 写明是哪一条，不凑永远通过的用例。
-- 落地记录：v046-b63 于 2026-12-12 通过（14.52）；操作员另查出 `end` 那一圈的动作行没有用例守，补在 v046-b70。v046-b64 还没有跑。
+- 落地记录：v046-b63 于 2026-12-12 通过（14.52）；操作员另查出 `end` 那一圈的动作行没有用例守，补在 v046-b70。v046-b64 于 2026-12-12 通过（14.53）：6 条结束路各一条用例，把补记拿掉 6 条全红；第 1 次运行 reviewer 被模型接口拒绝、R2 判规则 1，队列自动重跑后通过。
 
 ### 16.41 R2 两处小修：测试 agent、reviewer 的 `tool.denied` 记进 journal；reviewer 被跳过时 `progress.md` 的标题照实写（v046-b65）
 
@@ -3803,6 +3855,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - **`tool.denied` 记进 journal。** 测试 agent、reviewer 的事件回调里遇到 `tool.denied`，也像 worker 的回调那样记进 journal（`role`、`tool`、`command`、`pattern` 取事件里的值，缺的照 worker 那一个的办法补默认值）；事件流文件照旧写。
   于是 `why`、`show`、`report`、`follow` 的汇报里 `tool.denied` 的数和清单对三个角色都准。
 - **`progress.md` 的标题。** reviewer 没有被拉起（预先仲裁没过，journal 里有 `reviewer.skipped`）而结论被降级的运行，标题里写「reviewer 未跑」，不再写「reviewer 原判 PASS」；reviewer 跑过的运行标题不变。
+- 落地记录：v046-b65 于 2026-12-12 通过（14.53）：三个角色的回调共用一个 `recordToolDenied`；进度条目多一个可选的 `reviewerSkipped`。reviewer 查出一处没有用例守——S4 只断言标题里有「reviewer 未跑」、没有「reviewer 原判」，把规则号去掉也不红——补在 v046-b71。
 
 ### 16.42 测试补硬（五）：固定版本目录的三处（v046-b66，只改测试）
 
@@ -3810,6 +3863,7 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 - 目录是完好的工作区，但 `HEAD` 指向别的提交（在固定版本目录里 `git checkout --detach` 到另一个提交）：再跑一轮会重建，`HEAD` 回到固定版本提交的 40 位 sha。
 - 锁文件相同、固定版本目录里建出了 `node_modules` 链接之后把目录弄坏，再跑一轮：主仓库 `node_modules` 里的内容还在，链接重新建好，`git worktree list` 里没有残余登记。
 - next.md 的「固定版本」写 7 位短 sha，目录完好：直接复用（未跟踪的 `marker.txt` 还在）。
+- 落地记录：v046-b66 于 2026-12-12 通过（14.53），写的正是 v046-b57 的 reviewer 当时那三条。它另查出两处：固定版本解析不了时「当不完整」那一句没有用例守；`git worktree list` 那条断言单独逼不红。补在 v046-b71。
 
 ### 16.43 测试补硬（六）：`bash_deny` 分段的三处（v046-b67，只改测试）
 
@@ -3829,13 +3883,20 @@ v046-b57 于 2026-12-12 通过（14.51）；它的 reviewer 查出三处没有�
 ### 16.45 缺省清单里 `ANTHROPIC_*` 收成三个名字；两头都带 `*` 的项拒掉；守住整份清单（v046-b69）
 
 依据见 14.52。带情形，改运行器与配置的校验。
-- 缺省清单（16.38）里的 `ANTHROPIC_*` 换成三个名字：`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`，共 16 项。别的网关要带的变量在配置的 `[env]` 里加——配置里写了 `ANTHROPIC_*` 仍然照配置来。
+- 缺省清单（16.38）里的 `ANTHROPIC_*` 换成三个名字：`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`；再加 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`（14.53），共 17 项。别的网关要带的变量在配置的 `[env]` 里加——配置里写了 `ANTHROPIC_*` 仍然照配置来。
 - `allow` 的项两头都带 `*`（`*A*`）不合法，`parseConfig` 报错并指出是哪一项（16.38 原本就只写了三种写法，是实现对得不严）。
 - 用 [保持] 情形守住 v046-b61 的 reviewer 查出的几处：缺省清单的每一项各放一个变量、都要传下去，清单之外的不传；`allow = []` 报错；交给 SDK 的选项不因为这一批多出键。
-- 模板里那段注释跟着改。
+- 模板里那段注释跟着改。v046-b69 进了固定版本之后，R1 把本项目配置里的 `[env]` 一段去掉（14.53）。
 
 ### 16.46 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（v046-b70，只改测试）
 
 依据见 14.52。只加不改，不带情形。
 - `test/follow.test.ts`：next.md 是「收工」时，`follow` 输出里有一行以 `follow: action=end at=` 开头、后面是一个 ISO 时间；那一行之后才是 `follow: 收工`。
 - `test/reviewer-isolation.test.ts`：`describe` 的组名 `reviewer-isolation: no write capability` 改成说清现在的样子（白名单里有写工具，隔离靠临时工作目录和事后检查），组里的用例一条不动。
+
+### 16.47 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（v046-b71，只改测试）
+
+依据见 14.53（v046-b65、b66 的 reviewer 查出的三条）。只加不改，不带情形。
+- `progress.md` 的标题：reviewer 没跑而结论被降级时，是完整的 `<结论>（reviewer 未跑，规则 <N> 降级）`，整行相等；把规则号去掉、或改回「reviewer 原判」，用例必须失败。
+- 固定版本解析不了时当不完整：next.md 的「固定版本」是一个解析不出来的字符串，目录已在且完好——`follow` 不复用它（目录被删掉，重建失败，走通知与退避）。把「解析不了」改成直接复用，用例必须失败。
+- `git worktree list` 那一条：不重建的一轮跑完之后，`worktree list` 里固定版本目录只登记一次、同一个前缀下没有别的条目。

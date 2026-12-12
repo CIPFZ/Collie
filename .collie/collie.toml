@@ -58,3 +58,9 @@ token_file = "~/.config/collie/github-token"   # SPEC 3.1；只读 PAT（Actions
 [notify]
 # SPEC 14.3（R1 2026-11-24 加，供 collie follow 用）；企业微信群机器人的地址放在这个文件里，不进仓库；文件不存在时通知一律跳过
 webhook_file = "~/.config/collie/notify-webhook"
+
+[env]
+# SPEC 16.38（v046-b61）。R1 2026-12-12 写这一段有两个原因（SPEC 14.53）：马上带上 CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS——少了它，
+# agent 的提示缓存不起作用，花费是以前的几倍；并把 ANTHROPIC_* 收成三个名字（v046-b69 的做法）。
+# 写了这一段就代替代码里的缺省清单，所以这里是整份，改的时候逐项对着 SPEC 3.1；v046-b69 进了固定版本之后 R1 把这一段去掉。
+allow = ["PATH", "HOME", "TMPDIR", "SHELL", "LANG", "TERM", "LC_*", "*_PROXY", "*_proxy", "NO_PROXY", "IS_SANDBOX", "SSH_AUTH_SOCK", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "npm_config_*", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"]
