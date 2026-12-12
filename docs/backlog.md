@@ -64,9 +64,13 @@
 > 手册里写「某某会被拦下」时，同时写清被拦下之后怎么办、哪种写法是可以的（测试 agent 被拦的 `git checkout -- src` 本来是撤自己改动的正当做法，手册没说该用 `git restore`，它自己换写法过去了，没提）。
 > 汇报里说某个显示是几位 sha 之前，先看渲染的地方是不是有意缩短的（`progress.md` 的「提交」一行用的是 `short()`）。
 > R1 签发自查（v046-b70、b71 后，SPEC 14.55）：条目里解释现有代码行为的那一句（「所以动作是 X」）、举的例子（「把值换成 Y」），写之前对着代码核一遍它真的走到要守的那一支（b70 的 `handledBase` 那句、b71 的 `deadbee` 例子都不准，worker 自己写明了）。
+> R1 签发自查（v046-b74 后，SPEC 14.56）：签会改函数签名的批次之前，除了查「有没有用例直接调用它」，还要查 `test/acceptance/` 里对它的类型断言（`as unknown as`、`as`）和替身的类型：实现之后断言变多余，lint 就红，而验收测试受保护、没人能回来改（v046-b74 撞上了 v046-b68 的一处）。
+> 基线的 lint 或类型检查红着的时候，不签带情形的批次：红检查的静态检查在只多了验收测试的树上跑，过不了；先签不带情形的修补批次把基线修绿（v046-b77 排在 v046-b75 前面就是这个原因）。
+> 条目里「R1 查过」要写明查的是什么（v046-b74 写的是「没有用例直接调用 `push`」，只查了调用，没查断言）。
+> 依赖只认 `passed` 的批次：给被拦的批次补测试时，依赖不能写那个批次（它是 `blocked`，写了永远选不中），写它依据的那个已通过的批次。
 
 更新时间：2026-12-12
-当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；v046-b67、b68、b69 已通过（SPEC 14.54；b68 的 reviewer 查出的测试缺口由 v046-b74 补）；v046-b73、b70、b71 已通过（SPEC 14.55；b73 落地后 R1 把模板里的正则照抄进了本项目配置）；队列从 v046-b74 起，固定版本仍是 `7c9387d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
+当前版本：v0.4 已于 2026-11-16 记为收口（SPEC 13.24）；在做 SPEC 第 14 章「收掉操作员」与第 15 章，v045-b01 到 b10 已通过，v045-b11 是 `blocked`（代码已在 main 上，被拦的原因是 R2 的缺陷，见 SPEC 14.16）；所有者 2026-11-17 已裁定（SPEC 14.17）；v045-b12 到 b18 与 v046-b01 到 b16 已通过（SPEC 14.19~14.28）；v046-b08 是 `blocked`（代码已在 main 上，随 v046-b09 取证，见 SPEC 14.26）；v046-b17 是 `blocked`（两次因模型接口中断，改签为 v046-b20，见 SPEC 14.30）；v046-b18 到 b22、b24、b25、b27 已通过（SPEC 14.31~14.34；v046-b21 是第一个带情形的批次，v046-b25 是单批次重跑通过、状态格由 R1 改）；v046-b23 是 `blocked`（改签为 v046-b26）；v046-b26、b28、b29 已通过（SPEC 14.35）；v046-b30、b31、b32 已通过（SPEC 14.36）；v046-b33、b34 已通过（SPEC 14.37）；v046-b35、b36 已通过（SPEC 14.38）；v046-b37 是 `blocked`（代码采纳，补测试的是 v046-b39，SPEC 14.39）；v046-b39、b38 已通过（SPEC 14.40）；v046-b40 已通过，最早的 63 个批次已归档到 `docs/backlog-archive.md`（SPEC 14.41）；v046-b41、b42 已通过（SPEC 14.42）；v046-b43 已通过（SPEC 14.43）；v046-b44、b45、b46 已通过（SPEC 14.44）；v046-b47、b48 已通过，第 14 章已收口（SPEC 14.45）；v046-b49 是 `blocked`（代码已在 main 上，被拦的原因是 SPEC 11.2 仍拿掉 reviewer 的写工具，见 SPEC 14.46；它缺的那一处由 v046-b51 补上，SPEC 14.47）；v046-b50、b51、b52 已通过（SPEC 14.47）；本项目配置里 reviewer 从 2026-12-11 起带 `Write`、`Edit`，可以在临时工作目录里做实验（SPEC 14.47）；v046-b53 已通过（SPEC 14.48；它的 reviewer 查出的一条测试缺口由 v046-b58 补）；v046-b54、b55 已通过（SPEC 14.49；b55 的 reviewer 查出的测试缺口由 v046-b60 的 [保持] 情形补）；v046-b59、b56 已通过（SPEC 14.50；它们的 reviewer 查出的测试缺口由 v046-b63、b64 补）；v046-b57、b58、b60 已通过（SPEC 14.51；b57、b60 的 reviewer 查出的测试缺口由 v046-b66、b67 补）；v046-b61、b62、b63 已通过（SPEC 14.52；b61 的 reviewer 查出的测试缺口由 v046-b69 守住，b63 之后的 `end` 那一行由 v046-b70 补）；v046-b64、b65、b66 已通过（SPEC 14.53；b65、b66 的 reviewer 查出的测试缺口由 v046-b71 补）；v046-b67、b68、b69 已通过（SPEC 14.54；b68 的 reviewer 查出的测试缺口由 v046-b74 补）；v046-b73、b70、b71 已通过（SPEC 14.55；b73 落地后 R1 把模板里的正则照抄进了本项目配置）；v046-b74 是 `blocked`（代码已在 main 上：`push` 的时限参数必填；被拦的原因是 R1 签发时没查到 v046-b68 的验收测试里有一处类型断言会跟着变多余，worker 上报 `acceptance_disputed`，主分支的 lint 因此是红的；lint 由 v046-b77 修、测试由 v046-b76 补，SPEC 14.56）；队列从 v046-b77 起，固定版本仍是 `7c9387d`，队列由 `collie follow` 跑；本项目配置的全局命令里有变异检查，每次取证都跑
 配套：[SPEC.md](./SPEC.md) 第 7 章里程碑、第 8 章验收场景
 
 ---
@@ -149,7 +153,9 @@
 | 135 | v046-b70 | 测试补硬（七）：`follow` 的 `end` 那一行；`reviewer-isolation` 的组名（只改测试） | v046-b63, v046-b62 | passed |
 | 136 | v046-b71 | 测试补硬（八）：`progress.md` 的完整标题；固定版本目录的两处（只改测试） | v046-b65, v046-b66 | passed |
 | 137 | v046-b74 | `git push` 的时限不能漏传；宽限之后的 `SIGKILL` 有用例守（带情形） | v046-b68 | blocked |
-| 138 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | pending |
+| 138 | v046-b77 | eslint 对验收测试不查「多余的断言」（不带情形） | v046-b31, v046-b68 | pending |
+| 139 | v046-b76 | 测试补硬（九）：给 v046-b74 已在主分支上的做法补两处测试（只改测试） | v046-b68 | pending |
+| 140 | v046-b75 | `collie init` 把三份手册带过去（带情形） | v046-b73 | pending |
 
 状态取值限 `pending` / `running` / `passed` / `blocked`（SPEC 3.2 枚举）。
 本文件是批次的事实源，`task.md` 是其派生物；二者不一致时以本文件为准并重新签发 task。
@@ -3423,9 +3429,71 @@ v046-b66 没有守住「固定版本解析不了时当不完整」那一句，`g
 - 改写或删去任何已有断言；把新用例写成永远通过的
 - 在系统临时目录里留下固定版本目录；新增依赖
 
+## v046-b77 eslint 对验收测试不查「多余的断言」（不带情形）
+
+优先级：138　依赖：v046-b31, v046-b68
+
+第四十五次队列里 v046-b74 被拦，主分支的 `npm run lint` 从 `77c989f` 起是红的：`push` 的时限参数改成必填之后，`test/acceptance/v046-b68/new.test.ts` 里一处 `as unknown as PushWithTimeout` 成了「多余的断言」，`@typescript-eslint/no-unnecessary-type-assertion` 报错（SPEC 14.56、16.52）。
+验收测试写在实现之前，红检查的静态检查在实现之前的树上跑，那时这样的断言是必要的；实现之后它变多余，而验收测试进了受保护的目录，测试 agent 不能回来改。这一条规则对 `test/acceptance/` 下的验收测试关掉。
+基线的 lint 红着的时候带情形的批次过不了测试 agent 那一步（静态检查在只多了验收测试的树上跑），所以这一批不带情形、排在待跑批次的最前面。
+
+条目：
+1. 读 SPEC 16.52。`eslint.config.js` 里加一段覆盖：`files` 是 `test/acceptance/**/*.test.ts`，`rules` 里 `@typescript-eslint/no-unnecessary-type-assertion` 设成 `'off'`；别的规则、别的段都不动。那一段上面写两行注释说明原因（实现之后断言变多余；验收测试受保护，测试 agent 不能回来改；SPEC 16.52）。它放在文件里对 `test/**/*.ts` 的那一段之后（后写的覆盖先写的）。
+2. `test/invariants.test.ts` 加一条用例守着这段覆盖，标题是 `eslint: acceptance tests are not under no-unnecessary-type-assertion (SPEC 16.52, v046-b77)`：对 `test/acceptance/v046-b68/new.test.ts` 这样的路径，这条规则算出来是关的；对 `test/git.test.ts`，这条规则是开的。实现办法由你定（ESLint 的 API，或者读 `eslint.config.js` 的文本）。把那一段覆盖删掉，或者把它的 `files` 改成别的，这条用例必须失败。
+3. 不改别的文件，不改别的规则。R1 查过：`eslint.config.js` 里对 `test/**/*.ts` 已有一段只关两条规则（`no-magic-numbers`、`no-restricted-syntax`），照旧；`test/invariants.test.ts` 里提到 `eslint.config.js` 的用例只查它列在受保护清单里，不受影响；`test/backlog.test.ts`、`test/batch-authorisation.test.ts`、`test/evidence.test.ts` 里的 `eslint.config.js` 只是受保护路径的字面量，不读它的内容。已有断言一条都不改。
+
+本批次只改 `eslint.config.js`、`test/invariants.test.ts`（只加一条用例）。`src/` 下一个文件都不改；`vitest.config.ts`、别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这条覆盖在 | `grep -qF "test/acceptance/**/*.test.ts" eslint.config.js && grep -qF "no-unnecessary-type-assertion" eslint.config.js` | exit 0 |
+| 新的一条用例在 | `grep -qF "eslint: acceptance tests are not under no-unnecessary-type-assertion (SPEC 16.52, v046-b77)" test/invariants.test.ts` | exit 0 |
+
+可改的受保护路径：
+- eslint.config.js
+
+额外禁止：
+- 关掉 `test/acceptance/` 以外任何文件的这条规则；关掉别的任何规则；删改已有的段
+- 改动点名的 `eslint.config.js` 之外的受保护路径；改 `src/` 下任何文件；改 `vitest.config.ts`
+- 为了让测试过而删除或跳过任何测试；改写任何已有断言
+- 新增依赖
+
+## v046-b76 测试补硬（九）：给 v046-b74 已在主分支上的做法补两处测试（只改测试）
+
+优先级：139　依赖：v046-b68
+
+v046-b74 的代码已在主分支上（`push` 的时限参数必填，`77c989f`），批次被拦，它的验收测试随收尾拿掉了（SPEC 14.56）。它本来要守的两处现在没有用例：宽限之后发 `SIGKILL` 的那一段；`timeoutMs` 必填。实现都对，这一批只写测试，不带情形（情形会全是 [保持]）。依赖写 v046-b68 而不是 v046-b74：被拦的批次是 `blocked`，依赖它的批次选不中。
+
+条目：
+1. 读 SPEC 16.44 与 16.49。`test/git.test.ts` 加一条用例，标题是 `push: a helper that ignores SIGTERM is gone shortly after the grace (SPEC 16.49, v046-b74)`：搭一个本地裸仓库和一个 `ext::` 外部助手，助手在 `git-receive-pack` 那一支 `trap '' TERM` 之后一直循环不返回（搭法照 `test/acceptance/v046-b68/` 的 S1、S3 和它的 `MAP.md`）；`push(工作目录, 'origin', 'main', 200)` 很快带着写明超时的错误返回；返回之后几秒内（宽限是 `src/git.ts` 里的常量 `PUSH_KILL_GRACE_MS`，2000 毫秒；等待按它另加余量），在 `/proc` 里找命令行带这个助手路径的进程，一个都不剩。用例结束时把可能残留的进程杀掉、临时目录删掉。把 `src/git.ts` 里宽限之后发 `SIGKILL` 的那一段拿掉，这条用例必须失败。
+2. `test/invariants.test.ts` 加一条用例，标题是 `src/git.ts push takes a required time limit (SPEC 16.49, v046-b74)`：读 `src/git.ts` 的文本，`export async function push(` 的参数表里 `timeoutMs` 是必填的（有 `timeoutMs: number`，没有 `timeoutMs?`），函数体里没有 `timeoutMs === undefined` 那一支。把 `timeoutMs` 改回可选，这条用例必须失败。
+3. 只加不改：不改任何已有断言，不动 `src/` 下任何文件。R1 查过：`test/git.test.ts` 没有引入 `push`，也没有带 `SIGTERM`、`SIGKILL` 的用例；`test/invariants.test.ts` 里读 `src/git.ts` 的两条只查 `push` 有没有导出和 `GIT_OPTIONAL_LOCKS`，没有查参数表。
+
+本批次只改 `test/git.test.ts`、`test/invariants.test.ts`（只加用例）。`src/` 下一个文件都不改；别的测试文件、`test/acceptance/` 下的文件你不能改。
+
+验收标准：
+
+| 说明 | 命令 | 期望 |
+|---|---|---|
+| 代码规范零错误 | `npm run lint` | exit 0 |
+| 类型检查零错误 | `npm run typecheck` | exit 0 |
+| 全部测试通过（含各批次的验收测试） | `npm test` | exit 0 |
+| 这两个测试文件通过 | `npm test -- test/git.test.ts test/invariants.test.ts` | exit 0 |
+| 新的两条用例在 | `grep -qF "a helper that ignores SIGTERM is gone shortly after the grace" test/git.test.ts && grep -qF "src/git.ts push takes a required time limit" test/invariants.test.ts` | exit 0 |
+
+额外禁止：
+- 改动任何受保护路径；改 `src/` 下任何文件
+- 改写或删去任何已有断言；把新用例写成永远通过的
+- 让助手的进程或临时目录留在机器上；依赖真实远端、访问网络
+- 新增依赖
 ## v046-b75 `collie init` 把三份手册带过去（带情形）
 
-优先级：138　依赖：v046-b73
+优先级：140　依赖：v046-b73
 
 到现在 `collie init` 只生成 `.collie/collie.toml`、`.collie/batches/` 和 `.gitignore` 的几行，不生成三份手册；三个角色运行时把仓库里的 `AGENT-worker.md`、`AGENT-tester.md`、`AGENT-reviewer.md` 当系统提示词读（`src/roles/` 下三个角色各自的 `*_MANUAL` 常量），别的项目要用 Collie，得有人把手册带过去（SPEC 14.47、16.50）。
 这一批让 `collie init` 从运行它的那份 Collie 的仓库根目录把三份手册抄到目标仓库的根目录，为拿一个外部项目试跑做准备。手册本身是 R1 的文档，这一批不动它们。
