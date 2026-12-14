@@ -1,16 +1,16 @@
 # Collie 角色与权限矩阵
 
 > 本文件是 Collie 的角色契约。**角色即权限**：边界靠工具白名单与路径权限物理隔离，不靠提示词约束。
-> 唯一可修改者：R1 方案设计 Agent（须用户批准）。
+> 唯一可修改者：R1 方案设计 Agent（改规矩本身先和所有者定，其余直接改、事后给摘要，铁律 1）。
 
-更新时间：2026-12-11（R4 一节：工具白名单加上 `Write`、`Edit`，可以在临时工作目录里做实验，SPEC 16.24、14.47）
+更新时间：2026-12-14（R1 一节、总纲 1、权限矩阵、环节、文件布局按 D21 改，R3 一节和权限矩阵按 D22 加了授权的例外，SPEC 14.60、16.56；R4 一节 2026-12-11 改过：工具白名单加上 `Write`、`Edit`，可以在临时工作目录里做实验，SPEC 16.24、14.47）
 
 ---
 
 ## 1. 四条总纲
 
 1. **单一事实源，单一修改者。** `SPEC.md` 与 `CONSTRAINTS.md` 全局只有一份、永远最新，
-   只有 R1 能改且须用户批准。其他角色只读。所有人都能改等于所有人都不认。
+   只有 R1 能改：改规矩本身先和所有者定，其余直接改、事后给摘要（铁律 1）。其他角色只读。所有人都能改等于所有人都不认。
 2. **代码只有一个写者。** R3 worker 独占实现代码的写权限；验收测试由 R6 测试 Agent 写，worker 不能改。R4 只在用完即删的工作目录里写临时实验，不进仓库。其他角色一律不碰代码。
 3. **角色即权限。** 每个角色有自己的 AGENT 手册、可读范围、可写范围、输出契约。
 4. **优先级一次排定，批次随之固定。** 方案确定阶段排定优先级后批次队列即固定，不做滚动拆解。
@@ -23,8 +23,8 @@
 触发：项目启动时；BLOCK 升级后用户批准变更时；`collie plan`（v0.7 起）。
 
 可读：全部。
-可写：`SPEC.md`、`CONSTRAINTS.md`、`AGENT-*.md`、`docs/backlog.md`、`docs/decisions/ADR-*.md`、`ROADMAP.md`、`ROLES.md`。
-禁写：任何代码、任何 `.collie/` 运行时文件、`docs/progress.md`。
+可写：`SPEC.md`、`CONSTRAINTS.md`、`ROADMAP.md`、`ROLES.md`、`AGENT-*.md`、`docs/backlog.md`、`docs/backlog-archive.md`、`docs/decisions/`（ADR、`OPEN.md` 等）、`docs/ops/next.md`、本项目配置 `.collie/collie.toml`。
+禁写：任何代码、测试、脚本，任何 `.collie/` 运行时文件，`docs/progress.md`。
 
 输出契约：批次队列必须带优先级、依赖关系、每批次的**可机器判定**验收命令。
 硬门：验收标准无法写成可机器判定的命令时，停下来与用户重新讨论，不得进入执行环节。
@@ -51,6 +51,7 @@
 可读：`SPEC.md`、`CONSTRAINTS.md`、`AGENT-worker.md`、本批次 `task.md`、全部代码、`docs/progress.md`。
 可写：实现代码、普通测试、代码内注释。
 禁写：`SPEC.md`、`CONSTRAINTS.md`、ADR、`docs/backlog.md`、`docs/progress.md`、任何 `.collie/` 文件、`test/acceptance/` 下的验收测试（完整清单见 `AGENT-worker.md` 第 2 节）。
+例外只有一种（铁律 2，D22，SPEC 16.56）：task 的「本批次可改的受保护路径」点名了别的批次的旧验收测试文件时，可以只改条目点名的断言。
 认为某条验收测试写错了：不改它，在汇报里声明，由 R2 上报给 R1 裁定。
 
 为什么 worker 不能写 progress：worker 每轮全新上下文，它写的是「声称」而非事实。
@@ -103,7 +104,7 @@
 
 身份：验收测试的写者。只在带「情形」的批次里被拉起，在 worker 之前运行，每次全新上下文。
 
-可读：`SPEC.md`、`CONSTRAINTS.md`、`AGENT-tester.md`、本批次的条目、情形与接口、全部现有代码。它在 worker 之前运行，拿不到 worker 的任何产出。
+可读：`SPEC.md` 里情形点名的小节、`CONSTRAINTS.md`、`AGENT-tester.md`、本批次的情形与接口（条目它看不到）、全部现有代码。它在 worker 之前运行，拿不到 worker 的任何产出。
 可写：`test/acceptance/<批次>/` 下的 `new.test.ts`、`keep.test.ts`、`MAP.md`。它在 R2 给的临时工作目录里写，R2 过了红检查之后随 task 信封提交。
 禁写：一切其他；git 的写操作被拦。动了主工作区，R2 上报。
 
@@ -119,7 +120,8 @@ R2 对它的产出做红检查：`new.test.ts` 里每条用例在还没有实现
 | `AGENT-*.md` | 写 | 读 | 读自己的 | 读自己的 | 读自己的 | 读自己的 |
 | `ROADMAP.md` / `ROLES.md` | 写 | 读 | 读 | 读 | 读 | 读 |
 | `docs/backlog.md`、`docs/backlog-archive.md` | 写 | 读 | 读 | 读 | 读 | 读 |
-| `docs/decisions/ADR-*.md` | 写 | 读 | 读 | 读 | 读 | 读 |
+| `docs/decisions/`（ADR、`OPEN.md` 等） | 写 | 读 | 读 | 读 | 读 | 读 |
+| `docs/ops/next.md` | 写 | 读 | — | — | — | — |
 | `docs/progress.md` | — | 写 | 读 | 读 | 读 | 读 |
 | `docs/reports/` | 读 | 写 | — | — | 写 audit | — |
 | `.collie/collie.toml` | 写 | 读 | 读 | 读 | 读 | 读 |
@@ -127,7 +129,8 @@ R2 对它的产出做红检查：`new.test.ts` 里每条用例在还没有实现
 | `.collie/batches/*/report.md` | 读 | 读 | 写 | **不读** | — | — |
 | `.collie/batches/*/verdict.md` | 读 | 读 | 读 | 写 | 读 | — |
 | `.collie/runs/` | — | 写 | — | — | 读 | — |
-| 验收测试 `test/acceptance/` | 读 | 随信封提交；批次最终被拦时拿掉 | 读，不能改 | 读 | 读 | **写** |
+| 验收测试 `test/acceptance/` | 读 | 随信封提交；批次最终被拦时拿掉 | 读，不能改；条目点名的别的批次的旧验收测试可以按授权改 | 读 | 读 | **写** |
+| 临时工作目录（系统临时目录下 R2 给的那一份） | — | 建、删 | — | 写实验，用完即删，不进仓库 | — | 写验收测试，R2 取走点名的文件后删 |
 | 实现代码与普通测试 | 读 | 读 | **写** | 只在临时工作目录里写实验，不进仓库 | 读 | 读 |
 
 ## 4. 八个环节
@@ -141,6 +144,10 @@ R2 对它的产出做红检查：`new.test.ts` 里每条用例在还没有实现
 **E2 取批次**（R2）
 触发：上一批 PASS，或人裁决后放行。输入：`docs/backlog.md`。输出：选定批次 + `task.md`。
 失败处置：队首依赖未满足 → 跳下一个可执行批次并记事件；全部阻塞 → 升级给人。
+
+**E2b 验收测试先行**（R6 写，R2 查；v046-b21 起，带情形的批次才有，SPEC 16.2）
+触发：E2 选定带情形的批次。输入：情形与接口。输出：`test/acceptance/<批次>/` 下的验收测试，过了红检查才随 `task.md` 信封提交。
+失败处置：红检查不过（`new` 里的用例没有全部失败、`keep` 里有没通过的、静态检查不过）→ 退回 R6 重写，上限 `tester_max`，再不过上报；不进 E3。
 
 **E3 拉起 worker**（R2）
 输入：`task.md`（Markdown 正文 + YAML frontmatter 放 `run_id` / `batch_id` / `base_sha` / `interrupted_at`）。
@@ -190,6 +197,7 @@ R2 先在 `head_sha` 上取证，按假定 PASS 仲裁一遍：不是 PASS 就�
   ROLES.md                     R1 写 · 本文件
   AGENT-worker.md              R1 写 · R3 工作手册
   AGENT-reviewer.md            R1 写 · R4 工作手册
+  AGENT-tester.md              R1 写 · R6 测试手册（验收测试先于实现，SPEC 第 16 章）
   AGENT-auditor.md             R1 写 · R5 工作手册（v0.6）
   docs/backlog.md              R1 写 · 批次队列（优先级已排定）
   docs/decisions/ADR-*.md      R1 写 · 用户批准
