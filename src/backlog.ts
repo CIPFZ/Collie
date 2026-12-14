@@ -386,7 +386,8 @@ interface SectionContent {
 /**
  * SPEC 16.21 (v046-b32): paths that may be named in a 「可改的受保护路径」 section.
  * Only .github (the directory itself or anything under it), eslint.config.js,
- * and vitest.config.ts can be authorised.  Paths with `..`, absolute paths,
+ * vitest.config.ts, and (SPEC 16.56) another batch's
+ * test/acceptance/<batch>/new.test.ts or keep.test.ts can be authorised.  Paths with `..`, absolute paths,
  * and wildcards (`*`, `?`) are always rejected.
  */
 function isAllowablePath(path: string): boolean {
@@ -395,7 +396,25 @@ function isAllowablePath(path: string): boolean {
   if (path === '.github' || path.startsWith('.github/')) return true;
   if (path === 'eslint.config.js') return true;
   if (path === 'vitest.config.ts') return true;
+  // SPEC 16.56 (v046-b80): another batch's old acceptance test file.
+  if (OLD_ACCEPTANCE_TEST.test(path)) return true;
   return false;
+}
+
+/**
+ * SPEC 16.56 (v046-b80): `test/acceptance/<batch>/new.test.ts` or
+ * `test/acceptance/<batch>/keep.test.ts`, where `<batch>` is letters, digits
+ * and hyphens.  Whether `<batch>` is the authorising batch itself is checked
+ * separately in validateAllowedProtected.
+ */
+const OLD_ACCEPTANCE_TEST = /^test\/acceptance\/[A-Za-z0-9-]+\/(?:new|keep)\.test\.ts$/;
+
+/** SPEC 16.56 (v046-b80): is `path` the acceptance test file of `batchId` itself? */
+function isOwnAcceptanceTest(path: string, batchId: string): boolean {
+  return (
+    path === `test/acceptance/${batchId}/new.test.ts` ||
+    path === `test/acceptance/${batchId}/keep.test.ts`
+  );
 }
 
 /**
@@ -411,12 +430,20 @@ function validateAllowedProtected(
 ): string[] {
   const labelLine = body[labelIndex]?.no ?? 0;
   for (const item of items) {
+    if (isOwnAcceptanceTest(item, batchId)) {
+      throw new BacklogError(
+        source,
+        labelLine,
+        batchId,
+        `「可改的受保护路径」 contains "${item}": a batch cannot authorise its own acceptance tests`,
+      );
+    }
     if (!isAllowablePath(item)) {
       throw new BacklogError(
         source,
         labelLine,
         batchId,
-        `「可改的受保护路径」 contains "${item}" which is not an allowable protected path (only .github, paths under .github/, eslint.config.js, vitest.config.ts)`,
+        `「可改的受保护路径」 contains "${item}" which is not an allowable protected path (only .github, paths under .github/, eslint.config.js, vitest.config.ts, test/acceptance/<batch>/new.test.ts or keep.test.ts of another batch)`,
       );
     }
   }
