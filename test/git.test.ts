@@ -392,4 +392,43 @@ describe('git: push time limit (SPEC 16.44, 16.49)', () => {
       }
     },
   );
+
+  it(
+    'push: the time limit given is the limit used (SPEC 16.44, v046-b79)',
+    { timeout: 30_000 },
+    async () => {
+      const LIMIT_MS = 300;
+      // The wait must be at least this long (the limit was not cut short) ...
+      const MIN_WAIT_MS = 200;
+      // ... and at most this long (the limit was not raised or replaced).
+      const MAX_WAIT_MS = 3000;
+
+      const remote = join(root, 'remote.git');
+      await git(root, ['init', '-q', '--bare', remote]);
+      const helper = join(root, 'sigterm-ignoring-helper-limit.sh');
+      writeFileSync(helper, SIGTERM_IGNORING_HELPER);
+      await git(repo, ['config', 'protocol.ext.allow', 'always']);
+      await git(repo, ['remote', 'add', 'origin', `ext::sh ${helper} %S ${remote}`]);
+      write('a.txt', 'a\n');
+      await commitAll('chore: something to push');
+
+      try {
+        const started = Date.now();
+        const error = await push(repo, 'origin', 'main', LIMIT_MS).then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        const waited = Date.now() - started;
+        expect(error).toBeInstanceOf(GitError);
+        expect((error as Error).message).toContain('timed out');
+        expect((error as Error).message).toContain(String(LIMIT_MS));
+        expect(waited, `push returned after ${String(waited)} ms`).toBeGreaterThanOrEqual(
+          MIN_WAIT_MS,
+        );
+        expect(waited, `push returned after ${String(waited)} ms`).toBeLessThanOrEqual(MAX_WAIT_MS);
+      } finally {
+        killProcessesWith(helper);
+      }
+    },
+  );
 });

@@ -1,12 +1,20 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { notify, type NotifyFetch, type NotifyResult } from '../src/notify.js';
+
+/** Temp dirs made by setup(); removed after each test, also when it fails (v046-b79). */
+const dirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 /** Create a temp dir with an optional webhook file. */
 function setup(webhookContent?: string): { root: string; webhookPath: string } {
   const root = mkdtempSync(join(tmpdir(), 'notify-test-'));
+  dirs.push(root);
   const webhookPath = join(root, 'webhook.txt');
   if (webhookContent !== undefined) {
     writeFileSync(webhookPath, webhookContent);
