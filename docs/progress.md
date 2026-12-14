@@ -3170,4 +3170,23 @@ v01-b01，提交 `134ea31` `3f4992d` `e5c7d3f` `e99fde3`（HEAD `e99fde3`）：
 - 受保护文件改动行数：0
 - 依赖变化：无
 - worker 退出码：0
+
+### v046-b79 · r-20261214114621 · PASS
+
+- 时间：2026-12-14T12:10:03.114Z
+- 裁定：规则 10，新用例在两种指定的改坏写法下都失败、现在的写法通过；notify 的临时目录在 afterEach 里清理，跑完不留目录；只改了这两个测试文件，已有断言未动。
+- 提交：`5b4fd98`
+- 验收命令：7/7 通过
+  - `npm run lint` → exit 0，All matched files use Prettier code style!
+  - `npm run typecheck` → exit 0，> tsc -p tsconfig.json
+  - `npm test` → exit 0，1912 passed, 0 failed
+  - `npm run test:mutation` → exit 0，mutation: caught 49 survived 0 invalid 0 timeout 0 stale 0
+  - `npm test -- test/git.test.ts test/notify.test.ts` → exit 0，30 passed, 0 failed
+  - `grep -qF "push: the time limit given is the limit used (SPEC 16.44, v046-b79)" test/git.test.ts` → exit 0，exit 0
+  - `npm test -- test/notify.test.ts && [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'notify-test-*' -newer package.json -print -quit)" ]` → exit 0，7 passed, 0 failed
+- 已推送：是
+- CI：success，监听分支一致，https://github.com/CIPFZ/Collie/actions/runs/49280584707
+- 受保护文件改动行数：0
+- 依赖变化：无
+- worker 退出码：0
 <!-- collie:runs:end -->
